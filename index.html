@@ -11,7 +11,7 @@
   --border:#2e3443; --grid:#2a303c; --axis:#4a5163;
   --text-primary:#eef0f4; --text-secondary:#9aa1b1; --text-tertiary:#6d7487;
   --accent:#338ced;
-  --r-omer:#338ced; --r-shai:#e76624; --r-asido:#00a888;
+  --r-omer:#338ced; --r-shai:#e76624; --r-asido:#00a888; --r-asaf:#d28e05;
   --c1:#338ced; --c2:#e76624; --c3:#00a888;
   --good:#0aac23; --warning:#fbb315; --serious:#f18a59; --critical:#dc3c3d;
   --z1:#3b4a63; --z2:#2370cd; --z3:#0aac23; --z4:#fbb315; --z5:#dc3c3d;
@@ -23,7 +23,7 @@
   --border:#e2e5ea; --grid:#eceef2; --axis:#b5bac4;
   --text-primary:#191919; --text-secondary:#5d6370; --text-tertiary:#8a909c;
   --accent:#257de0;
-  --r-omer:#257de0; --r-shai:#f47230; --r-asido:#00b894;
+  --r-omer:#257de0; --r-shai:#f47230; --r-asido:#00b894; --r-asaf:#f2a600;
   --c1:#257de0; --c2:#f47230; --c3:#00b894;
   --z1:#b6c2d6; --z2:#519ced; --z3:#0aac23; --z4:#f2a600; --z5:#dc3c3d;
   --shadow:0 1px 2px rgba(20,30,50,.06), 0 6px 20px rgba(20,30,50,.06);
@@ -155,7 +155,7 @@ tbody tr.sel td{background:color-mix(in srgb,var(--accent) 14%,transparent)}
 <main>
   <!-- OVERVIEW -->
   <section class="view active" id="view-overview">
-    <div class="grid g3" id="runnerCards"></div>
+    <div class="grid" id="runnerCards" style="grid-template-columns:repeat(auto-fit,minmax(270px,1fr))"></div>
     <div class="grid g2" style="margin-top:16px">
       <div class="card">
         <div class="card-head"><div><h2>נפח שבועי</h2><p class="desc">ק"מ לשבוע (שבוע מתחיל ביום ראשון)</p></div><div class="legend" id="lgWeekly"></div></div>
@@ -327,7 +327,10 @@ function frame(container, h){
   return {svg,W,H,m:{t:12,r:14,b:30,l:46}};
 }
 function emptyMsg(container,msg){ container.innerHTML='<div class="empty" style="height:200px;justify-content:center;align-items:center;width:100%">'+esc(msg)+'</div>'; }
-function legend(id, items, kind){ $(id).innerHTML = items.length>1 ? items.map(i=>`<span><i class="${kind==='line'?'ln':'sw'}" style="background:${i.color}"></i>${esc(i.name)}</span>`).join("") : ""; }
+const SHAPES=["circle","square","triangle","diamond"];
+function shapePath(sh,cx,cy,r){ if(sh==="square"){const a=r*0.9;return `M${cx-a},${cy-a}h${2*a}v${2*a}h${-2*a}Z`;} if(sh==="triangle"){const a=r*1.25;return `M${cx},${cy-a}L${cx+a},${cy+a*0.8}L${cx-a},${cy+a*0.8}Z`;} if(sh==="diamond"){const a=r*1.25;return `M${cx},${cy-a}L${cx+a},${cy}L${cx},${cy+a}L${cx-a},${cy}Z`;} return `M${cx-r},${cy}a${r},${r} 0 1,0 ${2*r},0a${r},${r} 0 1,0 ${-2*r},0`; }
+function mark(svg,sh,cx,cy,r,attrs){ return el("path",Object.assign({d:shapePath(sh||"circle",cx,cy,r)},attrs),svg); }
+function legend(id, items, kind){ $(id).innerHTML = items.length>1 ? items.map(i=>{ const sw = kind==='line' ? `<svg width="22" height="12" style="flex:none"><line x1="1" y1="6" x2="21" y2="6" stroke="${i.color}" stroke-width="2"/><path d="${shapePath(i.shape,11,6,3.5)}" fill="${i.color}"/></svg>` : kind==='dot' ? `<svg width="14" height="14" style="flex:none"><path d="${shapePath(i.shape,7,7,5)}" fill="${i.color}"/></svg>` : `<i class="sw" style="background:${i.color}"></i>`; return `<span>${sw}${esc(i.name)}</span>`; }).join("") : ""; }
 
 /* grouped bar chart: cats=[label], series=[{name,color,values,meta}] */
 function barChart(container, cats, series, o){
@@ -375,7 +378,7 @@ function lineChart(container, series, o){
   series.forEach(s=>{
     const pts=s.points.slice().sort((a,b)=>a.x-b.x);
     if(pts.length>1) el("path",{d:pts.map((p,i)=>(i?"L":"M")+x(p.x).toFixed(1)+","+y(p.y).toFixed(1)).join(""),fill:"none",stroke:s.color,"stroke-width":2,"stroke-linejoin":"round","stroke-linecap":"round","stroke-dasharray":s.dash||""},svg);
-    if(o.markers!==false) pts.forEach(p=>el("circle",{cx:x(p.x),cy:y(p.y),r:p.flag?5:4,fill:p.flag?css("--warning"):s.color,stroke:css("--surface-1"),"stroke-width":2},svg));
+    if(o.markers!==false) pts.forEach(p=>mark(svg,s.shape,x(p.x),y(p.y),p.flag?5:4,{fill:p.flag?css("--warning"):s.color,stroke:css("--surface-1"),"stroke-width":2}));
   });
   if(o.endLabels && series.length<=4) series.forEach(s=>{ const p=s.points.reduce((a,b)=>b.x>a.x?b:a); el("text",{x:x(p.x)-6,y:y(p.y)-10,"text-anchor":"end",class:"lbl"},svg).textContent=o.yFmt?o.yFmt(p.y):p.y; });
   /* crosshair */
@@ -407,7 +410,7 @@ function scatter(container, series, o){
   xt.ticks.forEach(t=>{ el("line",{x1:x(t),x2:x(t),y1:m.t,y2:m.t+ih,class:"gridl"},svg); el("text",{x:x(t),y:H-m.b+16,"text-anchor":"middle"},svg).textContent=t; });
   el("text",{x:m.l+iw/2,y:H-4,"text-anchor":"middle",class:"ttl"},svg).textContent=o.xTitle;
   series.forEach(s=>s.points.forEach(p=>{
-    el("circle",{cx:x(p.x),cy:y(p.y),r:6,fill:s.color,stroke:css("--surface-1"),"stroke-width":2,"fill-opacity":.9},svg);
+    mark(svg,s.shape,x(p.x),y(p.y),6,{fill:s.color,stroke:css("--surface-1"),"stroke-width":2,"fill-opacity":.9});
     const h=el("circle",{cx:x(p.x),cy:y(p.y),r:13,class:"hit"},svg);
     h.addEventListener("mousemove",e=>showTip(e,p.head,p.rows)); h.addEventListener("mouseleave",hideTip);
     if(p.onclick){ h.style.cursor="pointer"; h.addEventListener("click",p.onclick); }
@@ -478,18 +481,18 @@ function renderOverview(){
   }).join("");
 
   const act=activeRunners().filter(r=>r.connected), weeks=weeksList();
-  const lg=act.map(r=>({name:r.name,color:rColor(r)}));
-  legend("#lgWeekly",lg); legend("#lgPace",lg,"line"); legend("#lgEff",lg); legend("#lgVo2",lg,"line");
-  barChart($("#chWeekly"), weeks.map(fmtDateShort), act.map(r=>({name:r.name,color:rColor(r),
+  const lg=act.map(r=>({name:r.name,shape:SHAPES[r.slot%4],color:rColor(r)}));
+  legend("#lgWeekly",lg); legend("#lgPace",lg,"line"); legend("#lgEff",lg,"dot"); legend("#lgVo2",lg,"line");
+  barChart($("#chWeekly"), weeks.map(fmtDateShort), act.map(r=>({name:r.name,shape:SHAPES[r.slot%4],color:rColor(r),
       values:weeks.map(w=>km(allRuns.filter(x=>x.runner===r && +weekStart(x.date)===+w).reduce((a,b)=>a+b.distance,0)))})),
     {yFmt:v=>+v.toFixed(1), labelMax:true, tipHead:ci=>"שבוע מ-"+fmtDateShort(weeks[ci]),
      tipRows:(s,ci)=>{ const r=act.find(x=>x.name===s.name), rs=allRuns.filter(x=>x.runner===r && +weekStart(x.date)===+weeks[ci]); return [[s.name,s.values[ci].toFixed(1)+' ק"מ',s.color],["ריצות",String(rs.length)]]; }});
-  lineChart($("#chPace"), act.map(r=>({name:r.name,color:rColor(r),points:visRuns().filter(x=>x.runner===r).map(x=>({x:+x.date,y:x.pace,tip:[["מרחק",fmtKm(x.distance)+' ק"מ'],["סוג",x.kind]]}))})),
+  lineChart($("#chPace"), act.map(r=>({name:r.name,shape:SHAPES[r.slot%4],color:rColor(r),points:visRuns().filter(x=>x.runner===r).map(x=>({x:+x.date,y:x.pace,tip:[["מרחק",fmtKm(x.distance)+' ק"מ'],["סוג",x.kind]]}))})),
     {invert:true, yTicks:paceTicks, yFmt:fmtPace, xTicks:dateTicks, xFmt:t=>fmtDateShort(new Date(t)), xFmtLong:t=>fmtDate(new Date(t)), nearestPerSeries:false});
-  scatter($("#chEff"), act.map(r=>({name:r.name,color:rColor(r),points:visRuns().filter(x=>x.runner===r&&x.avgHr).map(x=>({x:x.avgHr,y:x.pace,head:r.name+" · "+fmtDate(x.date),
+  scatter($("#chEff"), act.map(r=>({name:r.name,shape:SHAPES[r.slot%4],color:rColor(r),points:visRuns().filter(x=>x.runner===r&&x.avgHr).map(x=>({x:x.avgHr,y:x.pace,head:r.name+" · "+fmtDate(x.date),
       rows:[["קצב",fmtPace(x.pace)],["דופק",x.avgHr+""],["מרחק",fmtKm(x.distance)+' ק"מ'],["סוג",x.kind]], onclick:()=>openRun(x.id)}))})),
     {yTicks:paceTicks, yFmt:fmtPace, xTitle:"דופק ממוצע (פעימות לדקה)"});
-  lineChart($("#chVo2"), act.filter(r=>r.vo2max).map(r=>({name:r.name,color:rColor(r),points:r.vo2max.map(v=>({x:+parseD(v.date+" 12:00"),y:v.value}))})),
+  lineChart($("#chVo2"), act.filter(r=>r.vo2max).map(r=>({name:r.name,shape:SHAPES[r.slot%4],color:rColor(r),points:r.vo2max.map(v=>({x:+parseD(v.date+" 12:00"),y:v.value}))})),
     {yFmt:v=>(+v).toFixed(1), xTicks:dateTicks, xFmt:t=>fmtDateShort(new Date(t)), xFmtLong:t=>fmtDate(new Date(t)), endLabels:true, yPad:1, empty:"אין נתוני VO₂max"});
 }
 function dateTicks(a,b){ const out=[], day=864e5, span=(b-a)/day, step=span>60?14:span>20?7:span>8?3:1; const s=new Date(a); s.setHours(12,0,0,0); for(let t=+s;t<=b;t+=step*day) if(t>=a) out.push(t); return out; }
@@ -606,11 +609,11 @@ function renderCmpRunners(){
   const st=act.map(r=>({r,s:r.connected?stats(r):null}));
   const rows=[["ריצות",s=>s.n],["סה\"כ ק\"מ",s=>km(s.dist).toFixed(1)],["ממוצע ק\"מ לשבוע",s=>{ if(!s.n) return "–"; const first=weekStart(new Date(Math.min(...s.runs.map(x=>+x.date)))); const n=Math.round((weekStart(refDate)-first)/(7*864e5))+1; return (km(s.dist)/n).toFixed(1); }],["זמן ריצה",s=>fmtDur(s.dur)],["קצב ממוצע",s=>fmtPace(s.pace)],["ריצה ארוכה",s=>s.longest?km(s.longest.distance).toFixed(1)+' ק"מ':"–"],["דופק ממוצע",s=>s.avgHr??"–"],["קדנס ממוצע",s=>s.cad??"–"],["טיפוס מצטבר",s=>s.elev+" מ׳"],["VO₂max",s=>s.vo2??"–"],["% זמן באזור 1–2",s=>{const t=s.zt.reduce((a,b)=>a+b,0)||1; return Math.round((s.zt[0]+s.zt[1]+s.zt[2])/t*100)+"%";}]];
   $("#runnersTable").innerHTML=`<table><thead><tr><th class="nosort"></th>${st.map(x=>`<th class="nosort"><span class="dot" style="background:${rColor(x.r)};margin-inline-end:6px"></span>${esc(x.r.name)}</th>`).join("")}</tr></thead><tbody style="cursor:default">${rows.map(row=>`<tr style="cursor:default"><td class="muted">${row[0]}</td>${st.map(x=>`<td class="num">${x.s?row[1](x.s):'<span class="muted">לא מחובר</span>'}</td>`).join("")}</tr>`).join("")}</tbody></table>`;
-  const con=activeRunners().filter(r=>r.connected); const lg=con.map(r=>({name:r.name,color:rColor(r)}));
+  const con=activeRunners().filter(r=>r.connected); const lg=con.map(r=>({name:r.name,shape:SHAPES[r.slot%4],color:rColor(r)}));
   legend("#lgCum",lg,"line"); legend("#lgLong",lg);
-  lineChart($("#chCum"),con.map(r=>{ let c=0; const rs=visRuns().filter(x=>x.runner===r).slice().reverse(); return {name:r.name,color:rColor(r),points:rs.map(x=>{c+=x.distance; return {x:+x.date,y:+km(c).toFixed(1)};})}; }),
+  lineChart($("#chCum"),con.map(r=>{ let c=0; const rs=visRuns().filter(x=>x.runner===r).slice().reverse(); return {name:r.name,shape:SHAPES[r.slot%4],color:rColor(r),points:rs.map(x=>{c+=x.distance; return {x:+x.date,y:+km(c).toFixed(1)};})}; }),
     {yZero:true,yFmt:v=>+(+v).toFixed(1),xTicks:dateTicks,xFmt:t=>fmtDateShort(new Date(t)),xFmtLong:t=>fmtDate(new Date(t)),endLabels:true});
-  barChart($("#chLong"),weeks.map(fmtDateShort),con.map(r=>({name:r.name,color:rColor(r),values:weeks.map(w=>km(Math.max(0,...allRuns.filter(x=>x.runner===r && +weekStart(x.date)===+w).map(x=>x.distance))))})),
+  barChart($("#chLong"),weeks.map(fmtDateShort),con.map(r=>({name:r.name,shape:SHAPES[r.slot%4],color:rColor(r),values:weeks.map(w=>km(Math.max(0,...allRuns.filter(x=>x.runner===r && +weekStart(x.date)===+w).map(x=>x.distance))))})),
     {yFmt:v=>+(+v).toFixed(1),labelMax:true,tipHead:ci=>"שבוע מ-"+fmtDateShort(weeks[ci]),tipRows:(s,ci)=>[[s.name,s.values[ci].toFixed(1)+' ק"מ',s.color]]});
   $("#zonesCmp").innerHTML = con.map(r=>{ const s=stats(r), t=s.zt.reduce((a,b)=>a+b,0)||1; const Z=zoneBreakdown([],r);
     return `<div style="margin-bottom:12px"><div style="display:flex;align-items:center;gap:8px;font-weight:600"><span class="dot" style="background:${rColor(r)}"></span>${esc(r.name)}</div>

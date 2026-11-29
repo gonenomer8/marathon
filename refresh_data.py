@@ -23,6 +23,7 @@ RUNNERS = [
     {"id": "omer",  "name": "עומר",  "tokens": HOME / ".garminconnect-omer"},
     {"id": "shai",  "name": "שי",    "tokens": HOME / ".garminconnect-shai"},
     {"id": "asido", "name": "אסידו", "tokens": HOME / ".garminconnect-asido"},
+    {"id": "asaf",  "name": "אסף",   "tokens": HOME / ".garminconnect-asaf"},
 ]
 CACHE_FILE = HERE / "splits_cache.json"   # laps never change, so cache them
 # ---------------------------------------------------------------------------

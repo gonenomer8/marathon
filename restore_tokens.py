@@ -9,7 +9,7 @@ import json
 import os
 from pathlib import Path
 
-for rid in ("omer", "shai", "asido"):
+for rid in ("omer", "shai", "asido", "asaf"):
     raw = os.environ.get(f"GARMIN_TOKENS_{rid.upper()}", "").strip()
     if not raw:
         print(f"{rid}: no secret - skipped")

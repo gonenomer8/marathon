@@ -5,7 +5,7 @@
 $out = Join-Path ([Environment]::GetFolderPath('Desktop')) "garmin-secrets-DELETE-ME"
 New-Item -ItemType Directory -Force -Path $out | Out-Null
 
-foreach ($id in @("omer", "shai", "asido")) {
+foreach ($id in @("omer", "shai", "asido", "asaf")) {
     $folder = Join-Path $HOME ".garminconnect-$id"
     if (-not (Test-Path $folder)) { Write-Host "$id : no token folder - skipped"; continue }
     $files = @{}
