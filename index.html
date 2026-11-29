@@ -947,17 +947,19 @@ function renderCalendar(box, list, key){
 }
 
 /* ---------- LEADERBOARD ---------- */
+function win7(off){ const to=dayEnd(refDate); to.setDate(to.getDate()-7*off); const from=new Date(to); from.setDate(from.getDate()-7); return [from,to]; }
+function kmByCat(r,off){ const [f,t]=win7(off), out={}; allActs.filter(x=>x.runner===r && x.date>f && x.date<=t && x.distance).forEach(x=>out[x.cat]=(out[x.cat]||0)+km(x.distance)); return out; }
+const sumV=o=>Object.values(o).reduce((a,b)=>a+b,0);
 function leaderboard(){
-  const ws=weekStart(refDate), prev=new Date(ws); prev.setDate(prev.getDate()-7);
-  const rows=runners.filter(r=>r.connected).map(r=>{ const k=last7(r,0), kp=last7(r,1);
-    const to=dayEnd(refDate), from=new Date(to); from.setDate(from.getDate()-7); const xs=allActs.filter(x=>x.runner===r && x.date>=from && x.date<=to);
-    return {r,k,kp,n:xs.length,min:Math.round(xs.reduce((a,b)=>a+b.duration,0)/60),L:loadOf(r)}; }).sort((a,b)=>b.k-a.k);
-  $("#leadDesc").textContent="7 הימים האחרונים · מדורג לפי ק\"מ ריצה";
-  $("#leadTable").innerHTML=`<table class="lead"><thead><tr><th class="nosort">#</th><th class="nosort">רץ</th><th class="nosort">ק"מ ב-7 ימים</th><th class="nosort">7 הימים שלפני</th><th class="nosort">שינוי</th><th class="nosort">אימונים</th><th class="nosort">דקות אימון</th><th class="nosort">עומס</th></tr></thead><tbody style="cursor:default">${rows.map((x,i)=>{
-      const diff=x.k-x.kp;
-      return `<tr style="cursor:default"><td>${["🥇","🥈","🥉"][i]||i+1}</td><td><span class="dot" style="background:${rColor(x.r)};margin-inline-end:6px"></span>${esc(x.r.name)}</td><td class="num"><b>${x.k.toFixed(1)}</b></td>
-        <td class="num">${x.kp.toFixed(1)}</td><td class="num">${diff>=0?"▲":"▼"} ${Math.abs(diff).toFixed(1)}</td>
-        <td class="num">${x.n}</td><td class="num">${x.min}</td><td>${x.L?`${x.L.icon} <span class="muted">${x.L.label}</span>`:'<span class="muted">–</span>'}</td></tr>`; }).join("")||'<tr><td colspan="8" class="muted">אין רצים מחוברים</td></tr>'}</tbody></table>`;
+  const rows=runners.filter(r=>r.connected).map(r=>{ const c0=kmByCat(r,0), c1=kmByCat(r,1);
+    const [f,t]=win7(0), xs=allActs.filter(x=>x.runner===r && x.date>f && x.date<=t);
+    return {r,run:c0.run||0,other:sumV(c0)-(c0.run||0),oc:c0,tot:sumV(c0),totPrev:sumV(c1),n:xs.length,min:Math.round(xs.reduce((a,b)=>a+b.duration,0)/60),L:loadOf(r)}; }).sort((a,b)=>b.tot-a.tot);
+  $("#leadDesc").textContent="7 הימים האחרונים · מדורג לפי סה\"כ ק\"מ (ריצה + כדורגל + כל פעילות אחרת עם מרחק)";
+  $("#leadTable").innerHTML=`<table class="lead"><thead><tr><th class="nosort">#</th><th class="nosort">שם</th><th class="nosort">סה"כ ק"מ</th><th class="nosort">🏃 ריצה</th><th class="nosort">פעילויות אחרות</th><th class="nosort">שינוי מהשבוע הקודם</th><th class="nosort">אימונים</th><th class="nosort">דקות</th><th class="nosort">עומס ריצה</th></tr></thead><tbody style="cursor:default">${rows.map((x,i)=>{
+      const diff=x.tot-x.totPrev, oth=Object.keys(x.oc).filter(k=>k!=="run").map(k=>`${catIcon(k)} ${x.oc[k].toFixed(1)}`).join(" · ");
+      return `<tr style="cursor:default"><td>${["🥇","🥈","🥉"][i]||i+1}</td><td><span class="dot" style="background:${rColor(x.r)};margin-inline-end:6px"></span>${esc(x.r.name)}</td><td class="num"><b>${x.tot.toFixed(1)}</b></td>
+        <td class="num">${x.run.toFixed(1)}</td><td class="num">${oth||'<span class="muted">–</span>'}</td><td class="num">${diff>=0?"▲":"▼"} ${Math.abs(diff).toFixed(1)}</td>
+        <td class="num">${x.n}</td><td class="num">${x.min}</td><td>${x.L?`${x.L.icon} <span class="muted">${x.L.short}</span>`:'<span class="muted">–</span>'}</td></tr>`; }).join("")||'<tr><td colspan="9" class="muted">אין רצים מחוברים</td></tr>'}</tbody></table>`;
 }
 
 /* ---------- WHO AM I ---------- */
@@ -981,14 +983,14 @@ function renderHome(){
   const c=rColor(r), s=stats(r), L=loadOf(r), rc=raceInfo(), pr=preds(r);
   const ws=weekStart(refDate), wk=last7(r,0), wkPrev=last7(r,1), dWk=wk-wkPrev;
   const nights=(r.sleep||[]).filter(n=>n.total).slice(-7), sAvg=nights.length? nights.reduce((a,b)=>a+b.total,0)/nights.length : null;
-  const others=runners.filter(o=>o.connected), rank=others.map(o=>({o,k:last7(o,0)})).sort((a,b)=>b.k-a.k).findIndex(x=>x.o===r)+1;
+  const others=runners.filter(o=>o.connected), rank=others.map(o=>({o,k:sumV(kmByCat(o,0))})).sort((a,b)=>b.k-a.k).findIndex(x=>x.o===r)+1;
   box.innerHTML=`
   <div class="kpis">
     <div class="kpi"><div class="kl">ימים לברלין</div><div class="kv num">${rc?Math.max(0,rc.days):"–"}</div><div class="ks">${rc?`${fmtDateShort(rc.date)}.${rc.date.getFullYear()}`:""}</div></div>
-    <div class="kpi"><div class="kl">ק"מ ב-7 ימים</div><div class="kv num">${wk.toFixed(1)}</div><div class="ks"><span class="${dWk>=0?"up":"down"}">${dWk>=0?"▲":"▼"} <span class="num">${Math.abs(dWk).toFixed(1)}</span></span> משבוע קודם</div></div>
+    <div class="kpi"><div class="kl">ק"מ ריצה ב-7 ימים</div><div class="kv num">${wk.toFixed(1)}</div><div class="ks"><span class="${dWk>=0?"up":"down"}">${dWk>=0?"▲":"▼"} <span class="num">${Math.abs(dWk).toFixed(1)}</span></span> משבוע קודם</div></div>
     <div class="kpi"><div class="kl">עומס</div><div class="kv" style="font-size:22px">${L?`${L.icon} ${L.short}`:"–"}</div><div class="ks">${L?`פי <span class="num">${L.ratio.toFixed(1)}</span> מהממוצע`:"עוד אין מספיק נתונים"}</div></div>
     <div class="kpi"><div class="kl">שינה</div><div class="kv num">${sAvg?fmtHM(sAvg):"–"}</div><div class="ks">ממוצע 7 לילות</div></div>
-    <div class="kpi"><div class="kl">דירוג</div><div class="kv num">${others.length>1?rank+"/"+others.length:"–"}</div><div class="ks">ק"מ ב-7 ימים</div></div>
+    <div class="kpi"><div class="kl">דירוג</div><div class="kv num">${others.length>1?rank+"/"+others.length:"–"}</div><div class="ks">בטבלת השבוע</div></div>
   </div>
   <div class="grid g2">
     <div class="card"><div class="card-head"><div><h2>הנתונים שלי בטווח</h2><p class="desc">${rangeLabel()}</p></div></div>
