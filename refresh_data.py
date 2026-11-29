@@ -1,31 +1,36 @@
 """
 Refresh the marathon dashboard data (data.js) from Garmin Connect.
 
-Runs locally only. Uses the same token folders as the garmin-mcp servers
-(~/.garminconnect-omer, ~/.garminconnect-shai, ~/.garminconnect-asido).
-No passwords are read or stored here; a runner without a token folder is
-shown as "not connected" on the dashboard.
+Pulls, for every runner with a token folder (~/.garminconnect-<id>):
+  - all activities since START_DATE (runs, football, strength, anything else)
+  - per-km laps for runs, sets/reps for strength, time in HR zones for all
+  - nightly sleep, resting HR, overnight HRV
+  - VO2max on run days, Garmin race predictions
 
-Run via refresh.cmd (double-click), or:
-  uv run --python 3.12 --with git+https://github.com/Taxuspt/garmin_mcp@a2ca5fcac34524b83814fe2fcf3d479f8a75983f refresh_data.py
+Things that never change after the fact (laps, sets, zones, old nights of sleep)
+are kept in cache/ so each update only asks Garmin for what is new.
+No passwords are read or stored here.
 """
 import datetime as dt
 import json
 import sys
+import time
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 HOME = Path.home()
 
 # ---- settings -------------------------------------------------------------
-START_DATE = "2026-11-01"          # first day the dashboard shows
+START_DATE = "2026-06-01"          # first day the dashboard shows
 RUNNERS = [
     {"id": "omer",  "name": "עומר",  "tokens": HOME / ".garminconnect-omer"},
     {"id": "shai",  "name": "שי",    "tokens": HOME / ".garminconnect-shai"},
     {"id": "asido", "name": "אסידו", "tokens": HOME / ".garminconnect-asido"},
     {"id": "asaf",  "name": "אסף",   "tokens": HOME / ".garminconnect-asaf"},
 ]
-CACHE_FILE = HERE / "splits_cache.json"   # laps never change, so cache them
+CACHE_DIR = HERE / "cache"
+SLEEP_REFRESH_DAYS = 3             # re-ask Garmin for the last N nights
+PAUSE = 0.25                       # seconds between uncached Garmin calls
 # ---------------------------------------------------------------------------
 
 from garminconnect import Garmin  # installed by uv from garmin_mcp's dependencies
@@ -38,64 +43,149 @@ def num(v, nd=1):
         return None
 
 
-def load_cache():
-    try:
-        return json.loads(CACHE_FILE.read_text(encoding="utf-8"))
-    except Exception:
-        return {}
-
-
-def get_laps(g, act_id, cache):
-    key = str(act_id)
-    if key in cache:
-        return cache[key]
-    raw = g.get_activity_splits(act_id) or {}
-    laps = []
-    for l in raw.get("lapDTOs", []):
-        laps.append({
-            "dist": num(l.get("distance")),
-            "dur": num(l.get("duration")),
-            "hr": num(l.get("averageHR"), 0),
-            "maxHr": num(l.get("maxHR"), 0),
-            "cad": num(l.get("averageRunCadence")),
-            "power": num(l.get("averagePower"), 0),
-            "elev": num(l.get("elevationGain"), 0),
-        })
-    cache[key] = laps
-    return laps
-
-
-def get_predictions(g):
-    try:
-        p = g.get_race_predictions()
-        if isinstance(p, list):
-            p = p[-1] if p else {}
-        return {
-            "k5": p.get("time5K"), "k10": p.get("time10K"),
-            "half": p.get("timeHalfMarathon"), "marathon": p.get("timeMarathon"),
-        }
-    except Exception as e:
-        print("   (no race predictions:", e, ")")
-        return None
-
-
-def get_vo2(g, dates):
-    out = []
-    for d in sorted(set(dates)):
+class Cache:
+    def __init__(self, name):
+        self.path = CACHE_DIR / f"{name}.json"
         try:
-            m = g.get_max_metrics(d)
-            if isinstance(m, list):
-                m = m[0] if m else {}
-            gen = (m or {}).get("generic") or {}
-            v = gen.get("vo2MaxPreciseValue") or gen.get("vo2MaxValue")
-            if v:
-                out.append({"date": d, "value": round(float(v), 1)})
+            self.data = json.loads(self.path.read_text(encoding="utf-8"))
         except Exception:
-            pass
-    return out
+            self.data = {}
+
+    def save(self):
+        CACHE_DIR.mkdir(exist_ok=True)
+        self.path.write_text(json.dumps(self.data, ensure_ascii=False), encoding="utf-8")
 
 
-def get_hr_zones(g):
+def call(fn, *args):
+    """Garmin call with a small pause and one retry; returns None on failure."""
+    for attempt in range(2):
+        try:
+            time.sleep(PAUSE)
+            return fn(*args)
+        except Exception as e:
+            if attempt == 1:
+                print(f"     ({fn.__name__} failed: {type(e).__name__})")
+            time.sleep(2)
+    return None
+
+
+def category(type_key):
+    t = (type_key or "").lower()
+    if "run" in t:
+        return "run"
+    if "strength" in t or "weight" in t or "hiit" in t or "fitness_equipment" in t:
+        return "strength"
+    if "soccer" in t or "football" in t:
+        return "football"
+    if "walk" in t or "hik" in t:
+        return "walk"
+    if "cycl" in t or "bik" in t:
+        return "bike"
+    if "swim" in t:
+        return "swim"
+    return "other"
+
+
+def laps_for(g, aid, cache):
+    key = str(aid)
+    if key not in cache.data:
+        raw = call(g.get_activity_splits, aid)
+        if raw is None:
+            return []
+        cache.data[key] = [{
+            "dist": num(l.get("distance")), "dur": num(l.get("duration")),
+            "hr": num(l.get("averageHR"), 0), "maxHr": num(l.get("maxHR"), 0),
+            "cad": num(l.get("averageRunCadence")), "power": num(l.get("averagePower"), 0),
+            "elev": num(l.get("elevationGain"), 0),
+        } for l in (raw or {}).get("lapDTOs", [])]
+    return cache.data[key]
+
+
+def sets_for(g, aid, cache):
+    key = str(aid)
+    if key not in cache.data:
+        raw = call(g.get_activity_exercise_sets, aid)
+        if raw is None:
+            return []
+        out = []
+        for s in (raw or {}).get("exerciseSets", []) or []:
+            if s.get("setType") != "ACTIVE":
+                continue
+            ex = (s.get("exercises") or [{}])[0] or {}
+            w = s.get("weight")
+            out.append({
+                "ex": ex.get("name") or ex.get("category") or "UNKNOWN",
+                "cat": ex.get("category") or "",
+                "reps": s.get("repetitionCount"),
+                "kg": round(w / 1000, 1) if isinstance(w, (int, float)) and w > 0 else None,
+                "dur": num(s.get("duration"), 0),
+            })
+        cache.data[key] = out
+    return cache.data[key]
+
+
+def zones_for(g, aid, cache):
+    key = str(aid)
+    if key not in cache.data:
+        raw = call(g.get_activity_hr_in_timezones, aid)
+        if raw is None:
+            return None
+        z = [0, 0, 0, 0, 0]
+        for row in raw or []:
+            n = row.get("zoneNumber")
+            if isinstance(n, int) and 1 <= n <= 5:
+                z[n - 1] = num(row.get("secsInZone"), 0) or 0
+        cache.data[key] = z
+    return cache.data[key]
+
+
+def sleep_for(g, day, cache, today):
+    fresh = (today - dt.date.fromisoformat(day)).days < SLEEP_REFRESH_DAYS
+    if day in cache.data and not fresh:
+        return cache.data[day]
+    raw = call(g.get_sleep_data, day)
+    if raw is None:
+        return cache.data.get(day)
+    d = (raw or {}).get("dailySleepDTO") or {}
+    if not d.get("sleepTimeSeconds"):
+        rec = None
+    else:
+        score = ((d.get("sleepScores") or {}).get("overall") or {}).get("value")
+        rec = {
+            "total": d.get("sleepTimeSeconds"), "deep": d.get("deepSleepSeconds"),
+            "light": d.get("lightSleepSeconds"), "rem": d.get("remSleepSeconds"),
+            "awake": d.get("awakeSleepSeconds"), "score": score,
+            "start": d.get("sleepStartTimestampLocal"), "end": d.get("sleepEndTimestampLocal"),
+            "rhr": raw.get("restingHeartRate"), "hrv": raw.get("avgOvernightHrv"),
+        }
+    cache.data[day] = rec
+    return rec
+
+
+def vo2_for(g, day, cache):
+    if day not in cache.data:
+        m = call(g.get_max_metrics, day)
+        if m is None:
+            return None
+        if isinstance(m, list):
+            m = m[0] if m else {}
+        gen = (m or {}).get("generic") or {}
+        v = gen.get("vo2MaxPreciseValue") or gen.get("vo2MaxValue")
+        cache.data[day] = round(float(v), 1) if v else None
+    return cache.data[day]
+
+
+def predictions_for(g):
+    p = call(g.get_race_predictions)
+    if isinstance(p, list):
+        p = p[-1] if p else {}
+    if not p:
+        return None
+    return {"k5": p.get("time5K"), "k10": p.get("time10K"),
+            "half": p.get("timeHalfMarathon"), "marathon": p.get("timeMarathon")}
+
+
+def hr_zones_for(g):
     try:
         zones = g.connectapi("/biometric-service/heartRateZones")
         z = next((x for x in zones if x.get("sport") == "RUNNING"), None) or zones[0]
@@ -105,68 +195,88 @@ def get_hr_zones(g):
         return None
 
 
-def fetch_runner(r, cache):
-    entry = {"id": r["id"], "name": r["name"], "connected": False, "activities": []}
+def fetch_runner(r):
+    entry = {"id": r["id"], "name": r["name"], "connected": False, "activities": [], "sleep": []}
     if not r["tokens"].exists():
-        print(f"- {r['name']}: no token folder ({r['tokens']}) - skipped")
+        print(f"- {r['name']}: not connected yet")
         return entry
     print(f"- {r['name']}: connecting...")
     g = Garmin()
     g.login(str(r["tokens"]))
-    today = dt.date.today().isoformat()
-    acts = g.get_activities_by_date(START_DATE, today, "running") or []
+    today = dt.date.today()
+    c = {k: Cache(f"{r['id']}-{k}") for k in ("laps", "sets", "zones", "sleep", "vo2")}
+
+    acts = g.get_activities_by_date(START_DATE, today.isoformat()) or []
     out = []
     for a in acts:
         aid = a.get("activityId")
-        out.append({
-            "id": aid,
-            "start": a.get("startTimeLocal"),
-            "name": a.get("activityName") or "ריצה",
-            "type": (a.get("activityType") or {}).get("typeKey", "running"),
-            "distance": num(a.get("distance")),
-            "duration": num(a.get("duration")),
+        tkey = (a.get("activityType") or {}).get("typeKey") or "other"
+        cat = category(tkey)
+        item = {
+            "id": aid, "start": a.get("startTimeLocal"),
+            "name": a.get("activityName") or "", "type": tkey, "cat": cat,
+            "distance": num(a.get("distance")), "duration": num(a.get("duration")),
             "calories": num(a.get("calories"), 0),
-            "avgHr": num(a.get("averageHR"), 0),
-            "maxHr": num(a.get("maxHR"), 0),
+            "avgHr": num(a.get("averageHR"), 0), "maxHr": num(a.get("maxHR"), 0),
             "steps": a.get("steps"),
-            "elevGain": num(a.get("elevationGain"), 0),
-            "elevLoss": num(a.get("elevationLoss"), 0),
+            "elevGain": num(a.get("elevationGain"), 0), "elevLoss": num(a.get("elevationLoss"), 0),
             "cadence": num(a.get("averageRunningCadenceInStepsPerMinute")),
             "power": num(a.get("avgPower"), 0),
-            "laps": get_laps(g, aid, cache),
-        })
-    entry.update({
-        "connected": True,
-        "activities": out,
-        "predictions": get_predictions(g),
-        "vo2max": get_vo2(g, [x["start"][:10] for x in out if x["start"]]),
-    })
-    zones = get_hr_zones(g)
+            "te": num(a.get("aerobicTrainingEffect")), "load": num(a.get("activityTrainingLoad"), 0),
+            "zones": zones_for(g, aid, c["zones"]),
+        }
+        if cat == "run":
+            item["laps"] = laps_for(g, aid, c["laps"])
+        if cat == "strength":
+            item["sets"] = sets_for(g, aid, c["sets"])
+            item["totalSets"] = a.get("totalSets") or len(item["sets"])
+            item["totalReps"] = a.get("totalReps")
+        out.append(item)
+
+    nights = []
+    day = dt.date.fromisoformat(START_DATE)
+    while day <= today:
+        s = sleep_for(g, day.isoformat(), c["sleep"], today)
+        if s:
+            nights.append(dict(s, date=day.isoformat()))
+        day += dt.timedelta(days=1)
+
+    run_days = sorted({x["start"][:10] for x in out if x["cat"] == "run" and x["start"]})
+    vo2 = [{"date": d, "value": v} for d in run_days if (v := vo2_for(g, d, c["vo2"]))]
+
+    for cc in c.values():
+        cc.save()
+    entry.update({"connected": True, "activities": out, "sleep": nights, "vo2max": vo2,
+                  "predictions": predictions_for(g)})
+    zones = hr_zones_for(g)
     if zones:
         entry["hrZones"] = zones
-    print(f"   {len(out)} runs")
+    cats = {}
+    for x in out:
+        cats[x["cat"]] = cats.get(x["cat"], 0) + 1
+    print(f"   {len(out)} activities {cats}, {len(nights)} nights of sleep")
     return entry
 
 
 def main():
-    cache = load_cache()
     runners = []
     for r in RUNNERS:
         try:
-            runners.append(fetch_runner(r, cache))
+            runners.append(fetch_runner(r))
         except Exception as e:
-            print(f"   ERROR for {r['name']}: {e}")
-            print("   (the token may have expired - run garmin-mcp-auth again for this runner)")
-            runners.append({"id": r["id"], "name": r["name"], "connected": False, "activities": []})
-    CACHE_FILE.write_text(json.dumps(cache, ensure_ascii=False), encoding="utf-8")
+            print(f"   ERROR for {r['name']}: {type(e).__name__}")
+            print("   (the token may have expired - this runner needs to run connect-garmin.cmd again)")
+            runners.append({"id": r["id"], "name": r["name"], "connected": False,
+                            "activities": [], "sleep": [], "error": True})
     data = {
-        "generated": dt.datetime.now().astimezone().isoformat(timespec="seconds"),
+        "generated": dt.datetime.now(dt.timezone.utc).isoformat(timespec="seconds"),
+        "startDate": START_DATE,
         "source": "Garmin Connect",
         "runners": runners,
     }
     (HERE / "data.js").write_text(
         "// generated by refresh_data.py - do not edit by hand\nwindow.MARATHON_DATA = "
-        + json.dumps(data, ensure_ascii=False, indent=1) + ";\n",
+        + json.dumps(data, ensure_ascii=False) + ";\n",
         encoding="utf-8",
     )
     print("data.js updated.")

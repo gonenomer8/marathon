@@ -1,4 +1,5 @@
 data.js
-splits_cache.json
+cache/
+cache.enc
 dist/
 site/

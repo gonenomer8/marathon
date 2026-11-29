@@ -20,6 +20,7 @@ concurrency:
 jobs:
   update:
     runs-on: ubuntu-latest
+    timeout-minutes: 90
     environment:
       name: github-pages
       url: ${{ steps.deploy.outputs.page_url }}
@@ -36,8 +37,42 @@ jobs:
           GARMIN_TOKENS_ASAF: ${{ secrets.GARMIN_TOKENS_ASAF }}
         run: python3 restore_tokens.py
 
+      - name: Restore cache (encrypted)
+        uses: actions/cache/restore@v4
+        with:
+          path: cache.enc
+          key: garmin-cache-${{ github.run_id }}
+          restore-keys: garmin-cache-
+
+      - name: Decrypt cache
+        env:
+          CACHE_KEY: ${{ secrets.DASHBOARD_PASSWORD }}
+        run: |
+          set -o pipefail
+          if [ -f cache.enc ]; then
+            openssl enc -d -aes-256-cbc -pbkdf2 -in cache.enc -pass env:CACHE_KEY | tar xz \
+              || { echo "cache could not be read - starting fresh"; rm -rf cache; }
+          fi
+
       - name: Pull data from Garmin
         run: uv run --python 3.12 --with https://github.com/Taxuspt/garmin_mcp/archive/a2ca5fcac34524b83814fe2fcf3d479f8a75983f.zip refresh_data.py
+
+      - name: Encrypt cache
+        if: always()
+        env:
+          CACHE_KEY: ${{ secrets.DASHBOARD_PASSWORD }}
+        run: |
+          if [ -d cache ]; then
+            tar cz cache | openssl enc -aes-256-cbc -pbkdf2 -salt -out cache.enc -pass env:CACHE_KEY
+            rm -rf cache
+          fi
+
+      - name: Save cache
+        if: always()
+        uses: actions/cache/save@v4
+        with:
+          path: cache.enc
+          key: garmin-cache-${{ github.run_id }}
 
       - name: Build page
         run: python3 build.py
@@ -55,7 +90,7 @@ jobs:
             --template-error "סיסמה שגויה" \
             --template-color-primary "#338ced" \
             --template-color-secondary "#0f1218"
-          rm -f data.js splits_cache.json
+          rm -f data.js cache.enc
 
       - uses: actions/upload-pages-artifact@v3
         with:
