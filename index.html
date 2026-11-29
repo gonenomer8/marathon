@@ -132,6 +132,41 @@ tbody tr.sel td{background:color-mix(in srgb,var(--accent) 14%,transparent)}
 .pred{background:var(--surface-2);border-radius:10px;padding:6px 4px;text-align:center}
 .pred .k{font-size:11px;color:var(--text-secondary)} .pred .v{font-weight:700;font-size:14px}
 .typechips{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px}
+@media (max-width:700px){nav.tabs{order:5;width:100%;overflow-x:auto;margin-inline-start:0}nav.tabs button{white-space:nowrap}.hwrap{padding:12px}main{padding:14px 12px 40px}.cal .day{min-height:52px}}
+.lgi{cursor:pointer;border-radius:6px;padding:1px 4px;transition:opacity .15s}
+.lgi:hover{background:var(--surface-2)}
+.lgi.off{opacity:.35}
+.multi{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:14px 22px}
+.multi .mh{display:flex;align-items:center;gap:7px;font-size:12.5px;font-weight:600;margin-bottom:2px}
+.multi .mh .muted{font-weight:400}
+.overlay{position:fixed;inset:0;z-index:200;background:rgba(5,8,12,.72);display:grid;place-items:center;backdrop-filter:blur(4px)}
+.picker{background:var(--surface-1);border:1px solid var(--border);border-radius:18px;padding:26px;max-width:440px;width:92%;text-align:center;box-shadow:var(--shadow)}
+.picker h2{margin:0 0 6px;font-size:20px}
+.picker .opts{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;margin:18px 0 12px}
+.picker .opt{all:unset;cursor:pointer;display:flex;align-items:center;gap:10px;justify-content:center;padding:14px;border-radius:12px;border:1px solid var(--border);background:var(--surface-2);font-weight:700;font-size:15px}
+.picker .opt:hover{border-color:var(--axis)}
+.picker .ghost{all:unset;cursor:pointer;color:var(--text-secondary);font-size:13px}
+.mebtn{all:unset;cursor:pointer;display:flex;align-items:center;gap:8px;padding:6px 12px;border-radius:10px;border:1px solid var(--border);background:var(--surface-1);font-size:13px;font-weight:600}
+.hero{display:grid;grid-template-columns:1.2fr 1fr 1fr 1fr;gap:16px;align-items:stretch}
+@media (max-width:980px){.hero{grid-template-columns:1fr 1fr}}
+.hero .big{font-size:30px;font-weight:800;line-height:1.1}
+.hero .lab{font-size:12px;color:var(--text-secondary);margin-bottom:6px}
+.pbar{height:10px;border-radius:5px;background:var(--surface-3);overflow:hidden;margin-top:8px}
+.pbar i{display:block;height:100%;border-radius:5px}
+.status{display:inline-flex;align-items:center;gap:6px;padding:4px 10px;border-radius:999px;font-size:12.5px;font-weight:600;border:1px solid}
+.cal-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px}
+.cal-head b{font-size:15px}
+.cal-nav{all:unset;cursor:pointer;width:28px;height:28px;display:grid;place-items:center;border-radius:8px;border:1px solid var(--border);color:var(--text-secondary)}
+.cal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}
+.cal .dn{font-size:11px;color:var(--text-tertiary);text-align:center;padding-bottom:2px}
+.cal .day{min-height:74px;background:var(--surface-2);border-radius:8px;padding:4px;display:flex;flex-direction:column;gap:2px;min-width:0}
+.cal .day.out{opacity:.35}
+.cal .day.today{outline:2px solid var(--accent)}
+.cal .dnum{font-size:11px;color:var(--text-secondary)}
+.cal .ev{all:unset;cursor:pointer;font-size:11px;line-height:1.25;padding:1px 4px;border-radius:5px;background:var(--surface-3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;border-inline-start:3px solid var(--ec)}
+.cal .more{font-size:10.5px;color:var(--text-tertiary)}
+.lead td:first-child{font-weight:700;color:var(--text-secondary)}
+.banner{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
 </style>
 </head>
@@ -143,12 +178,14 @@ tbody tr.sel td{background:color-mix(in srgb,var(--accent) 14%,transparent)}
       <div><h1>לוח האימונים למרתון</h1><div class="sub" id="genInfo"></div></div>
     </div>
     <nav class="tabs" role="tablist">
-      <button role="tab" data-view="overview" aria-selected="true">סקירה</button>
+      <button role="tab" data-view="home" aria-selected="false">הבית שלי</button>
+      <button role="tab" data-view="overview" aria-selected="true">כולם</button>
       <button role="tab" data-view="runs" aria-selected="false">אימונים</button>
       <button role="tab" data-view="cmpRuns" aria-selected="false">השוואת ריצות</button>
       <button role="tab" data-view="cmpRunners" aria-selected="false">השוואת רצים</button>
       <button role="tab" data-view="sleep" aria-selected="false">שינה</button>
     </nav>
+    <button class="mebtn" id="meBtn" title="החלף משתמש"></button>
     <button class="iconbtn" id="themeBtn" title="מצב בהיר/כהה" aria-label="מצב בהיר/כהה" style="font-size:16px">☀︎</button>
   </div>
   <div class="filters">
@@ -161,17 +198,26 @@ tbody tr.sel td{background:color-mix(in srgb,var(--accent) 14%,transparent)}
     </div>
     <label class="flabel">מ-<input type="date" id="dFrom" class="dinp"></label>
     <label class="flabel">עד<input type="date" id="dTo" class="dinp"></label>
-    <span class="flabel">רצים:</span>
+    <span class="flabel" id="runnersLabel">רצים:</span>
     <div id="runnerChips" style="display:flex;gap:6px;flex-wrap:wrap"></div>
   </div>
 </header>
 
 <main>
   <!-- OVERVIEW -->
+  <section class="view" id="view-home">
+    <div id="homeBody"></div>
+  </section>
+
   <section class="view active" id="view-overview">
+    <div class="card banner" id="raceBanner" style="margin-bottom:16px;display:none"></div>
+    <div class="card" style="margin-bottom:16px">
+      <div class="card-head"><div><h2>טבלת השבוע</h2><p class="desc" id="leadDesc"></p></div></div>
+      <div class="tablewrap" id="leadTable"></div>
+    </div>
     <div class="grid" id="runnerCards" style="grid-template-columns:repeat(auto-fit,minmax(270px,1fr))"></div>
     <div class="grid g2" style="margin-top:16px">
-      <div class="card">
+      <div class="card" style="grid-column:1/-1">
         <div class="card-head"><div><h2>נפח שבועי</h2><p class="desc">ק"מ לשבוע (שבוע מתחיל ביום ראשון)</p></div><div class="legend" id="lgWeekly"></div></div>
         <div class="chart" id="chWeekly"></div>
       </div>
@@ -183,7 +229,7 @@ tbody tr.sel td{background:color-mix(in srgb,var(--accent) 14%,transparent)}
         <div class="card-head"><div><h2>יעילות: קצב מול דופק</h2><p class="desc">כל נקודה היא ריצה · למעלה = מהיר יותר, שמאלה = דופק נמוך. עם הזמן הנקודות אמורות לזוז למעלה-שמאלה</p></div><div class="legend" id="lgEff"></div></div>
         <div class="chart" id="chEff"></div>
       </div>
-      <div class="card">
+      <div class="card" style="grid-column:1/-1">
         <div class="card-head"><div><h2>זמן אימון שבועי</h2><p class="desc">דקות לשבוע, כל סוגי האימונים (ריצה, כדורגל, כוח ועוד)</p></div><div class="legend" id="lgMin"></div></div>
         <div class="chart" id="chMin"></div>
       </div>
@@ -194,6 +240,10 @@ tbody tr.sel td{background:color-mix(in srgb,var(--accent) 14%,transparent)}
       <div class="card">
         <div class="card-head"><div><h2>VO₂max</h2><p class="desc">הערכת גרמין · שינויים קטנים מ-0.5 הם רעש</p></div><div class="legend" id="lgVo2"></div></div>
         <div class="chart" id="chVo2"></div>
+      </div>
+      <div class="card" style="grid-column:1/-1">
+        <div class="card-head"><div><h2>לוח שנה – כולם</h2><p class="desc">כל אימון בצבע של הרץ · לחיצה פותחת פירוט</p></div><div class="legend" id="lgCalAll"></div></div>
+        <div id="calAll"></div>
       </div>
     </div>
   </section>
@@ -280,6 +330,12 @@ tbody tr.sel td{background:color-mix(in srgb,var(--accent) 14%,transparent)}
   <div class="foot" id="foot"></div>
 </main>
 <div id="tooltip" role="status"></div>
+<div class="overlay" id="picker" style="display:none"><div class="picker">
+  <div class="logo" style="margin:0 auto 12px;width:46px;height:46px;font-size:22px">42</div>
+  <h2>מי אתה?</h2><p class="muted" style="margin:0">ככה המסך הראשון יציג את הנתונים שלך. אפשר להחליף בכל רגע.</p>
+  <div class="opts" id="pickerOpts"></div>
+  <button class="ghost" id="pickerSkip">רק להסתכל על כולם</button>
+</div></div>
 
 <script src="data.js"></script>
 <script>
@@ -400,33 +456,46 @@ function emptyMsg(container,msg){ container.innerHTML='<div class="empty" style=
 const SHAPES=["circle","square","triangle","diamond"];
 function shapePath(sh,cx,cy,r){ if(sh==="square"){const a=r*0.9;return `M${cx-a},${cy-a}h${2*a}v${2*a}h${-2*a}Z`;} if(sh==="triangle"){const a=r*1.25;return `M${cx},${cy-a}L${cx+a},${cy+a*0.8}L${cx-a},${cy+a*0.8}Z`;} if(sh==="diamond"){const a=r*1.25;return `M${cx},${cy-a}L${cx+a},${cy}L${cx},${cy+a}L${cx-a},${cy}Z`;} return `M${cx-r},${cy}a${r},${r} 0 1,0 ${2*r},0a${r},${r} 0 1,0 ${-2*r},0`; }
 function mark(svg,sh,cx,cy,r,attrs){ return el("path",Object.assign({d:shapePath(sh||"circle",cx,cy,r)},attrs),svg); }
-function legend(id, items, kind){ $(id).innerHTML = items.length>1 ? items.map(i=>{ const sw = kind==='line' ? `<svg width="22" height="12" style="flex:none"><line x1="1" y1="6" x2="21" y2="6" stroke="${i.color}" stroke-width="2"/><path d="${shapePath(i.shape,11,6,3.5)}" fill="${i.color}"/></svg>` : kind==='dot' ? `<svg width="14" height="14" style="flex:none"><path d="${shapePath(i.shape,7,7,5)}" fill="${i.color}"/></svg>` : `<i class="sw" style="background:${i.color}"></i>`; return `<span>${sw}${esc(i.name)}</span>`; }).join("") : ""; }
+const runnerByName=n=>runners.find(r=>r.name===n);
+const dimmed=n=>{ if(!state.focus) return false; const r=runnerByName(n); return r? r.id!==state.focus : false; };
+function legend(id, items, kind){ const box=$(id); if(!box) return; box.innerHTML = items.length>1 ? items.map(i=>{ const sw = kind==='line' ? `<svg width="22" height="12" style="flex:none"><line x1="1" y1="6" x2="21" y2="6" stroke="${i.color}" stroke-width="2"/><path d="${shapePath(i.shape,11,6,3.5)}" fill="${i.color}"/></svg>` : kind==='dot' ? `<svg width="14" height="14" style="flex:none"><path d="${shapePath(i.shape,7,7,5)}" fill="${i.color}"/></svg>` : `<i class="sw" style="background:${i.color}"></i>`; const isR=!!runnerByName(i.name); return `<span class="${isR?"lgi":""}${isR&&dimmed(i.name)?" off":""}" data-name="${esc(i.name)}" ${isR?'title="לחץ כדי להדגיש · לחיצה נוספת מבטלת"':""}>${sw}${esc(i.name)}</span>`; }).join("") : "";
+  box.querySelectorAll(".lgi").forEach(e=>e.addEventListener("click",()=>{ const r=runnerByName(e.dataset.name); state.focus = state.focus===r.id? null : r.id; renderAll(); })); }
 
 /* grouped bar chart: cats=[label], series=[{name,color,values,meta}] */
 function barChart(container, cats, series, o){
   if(!series.length||!cats.length) return emptyMsg(container,"אין נתונים בטווח");
   const {svg,W,H,m}=frame(container,o.h);
-  const max=Math.max(1,...series.flatMap(s=>s.values));
+  const max=Math.max(1,o.yMax||0,o.refLine||0,...series.flatMap(s=>s.values));
   const {hi,ticks}=niceTicks(0,max,4);
   const iw=W-m.l-m.r, ih=H-m.t-m.b, y=v=>m.t+ih-(v/hi)*ih;
   ticks.forEach(t=>{ el("line",{x1:m.l,x2:W-m.r,y1:y(t),y2:y(t),class:t===0?"axisl":"gridl"},svg); el("text",{x:m.l-8,y:y(t)+4,"text-anchor":"end"},svg).textContent=o.yFmt?o.yFmt(t):t; });
   const band=iw/cats.length, gap=2, inner=Math.min(band*0.78, series.length*28), bw=Math.max(3,(inner-gap*(series.length-1))/series.length);
   cats.forEach((c,ci)=>{
     const x0=m.l+ci*band+(band-inner)/2;
-    if(ci%Math.ceil(cats.length/12)===0) el("text",{x:m.l+ci*band+band/2,y:H-m.b+16,"text-anchor":"middle"},svg).textContent=c;
+    if(ci%Math.ceil(cats.length/Math.max(3,Math.min(12,Math.floor(iw/58))))===0) el("text",{x:m.l+ci*band+band/2,y:H-m.b+16,"text-anchor":"middle"},svg).textContent=c;
     series.forEach((s,si)=>{
       const v=s.values[ci]||0, x=x0+si*(bw+gap), top=y(v), hgt=Math.max(0,y(0)-top);
       if(v>0){
         const r=Math.min(4,bw/2,hgt);
-        el("path",{d:`M${x},${y(0)} V${top+r} Q${x},${top} ${x+r},${top} H${x+bw-r} Q${x+bw},${top} ${x+bw},${top+r} V${y(0)} Z`,fill:s.color},svg);
+        el("path",{d:`M${x},${y(0)} V${top+r} Q${x},${top} ${x+r},${top} H${x+bw-r} Q${x+bw},${top} ${x+bw},${top+r} V${y(0)} Z`,fill:s.color,"fill-opacity":dimmed(s.name)?.22:(o.hl&&o.hl!==ci?.55:1)},svg);
       }
       const hit=el("rect",{x:x-1,y:m.t,width:bw+2,height:ih,class:"hit"},svg);
       hit.addEventListener("mousemove",e=>showTip(e,o.tipHead?o.tipHead(ci):c,o.tipRows?o.tipRows(s,ci):[[s.name,o.yFmt?o.yFmt(v):v,s.color]]));
       hit.addEventListener("mouseleave",hideTip);
     });
   });
+  if(o.refLine){ el("line",{x1:m.l,x2:W-m.r,y1:y(o.refLine),y2:y(o.refLine),stroke:css("--text-secondary"),"stroke-dasharray":"5 4","stroke-width":1.5},svg); el("text",{x:W-m.r-4,y:y(o.refLine)-6,"text-anchor":"end",class:"lbl",stroke:css("--surface-1"),"stroke-width":4,"paint-order":"stroke"},svg).textContent=o.refLabel||""; }
   /* direct label: max value per series if few series */
   if(o.labelMax && series.length<=3) series.forEach((s,si)=>{ const mv=Math.max(...s.values); if(mv<=0) return; const ci=s.values.indexOf(mv); const x=m.l+ci*band+(band-inner)/2+si*(bw+gap)+bw/2; el("text",{x,y:y(mv)-6,"text-anchor":"middle",class:"lbl"},svg).textContent=o.yFmt?o.yFmt(mv):mv; });
+}
+
+/* one small bar chart per runner, shared scale - clearer than 4 bars per week */
+function multiBars(container, list, cats, valFn, o){
+  if(list.length<=1 || cats.length<=8) return barChart(container, cats, list.map(r=>({name:r.name,color:rColor(r),values:cats.map((c,i)=>valFn(r,i))})), o);
+  const all=list.map(r=>cats.map((c,i)=>valFn(r,i))), hi=Math.max(1,...all.flat());
+  container.innerHTML='<div class="multi">'+list.map((r,i)=>`<div><div class="mh"><span class="dot" style="background:${rColor(r)}"></span>${esc(r.name)} <span class="muted num">${o.sumFmt?o.sumFmt(all[i]):""}</span></div><div class="chart" data-i="${i}"></div></div>`).join("")+'</div>';
+  container.querySelectorAll(".multi .chart").forEach(el2=>{ const i=+el2.dataset.i, r=list[i];
+    barChart(el2, cats, [{name:r.name,color:rColor(r),values:all[i]}], Object.assign({}, o, {h:150, yMax:hi, labelMax:true, refLine:o.refFn?o.refFn(r):null})); });
 }
 
 /* line chart: series=[{name,color,points:[{x,y,tip}]}], x numeric (timestamps or km) */
@@ -445,12 +514,17 @@ function lineChart(container, series, o){
   yt.ticks.forEach(t=>{ el("line",{x1:m.l,x2:W-m.r,y1:y(t),y2:y(t),class:"gridl"},svg); el("text",{x:m.l-8,y:y(t)+4,"text-anchor":"end"},svg).textContent=o.yFmt?o.yFmt(t):t; });
   el("line",{x1:m.l,x2:W-m.r,y1:m.t+ih,y2:m.t+ih,class:"axisl"},svg);
   (o.xTicks? o.xTicks(xmin,xmax) : niceTicks(xmin,xmax,6).ticks.filter(t=>t>=xmin&&t<=xmax)).forEach(t=>{ el("text",{x:x(t),y:H-m.b+16,"text-anchor":"middle"},svg).textContent=o.xFmt?o.xFmt(t):t; });
-  series.forEach(s=>{
+  series.slice().sort((a,b)=>(dimmed(b.name)?1:0)-(dimmed(a.name)?1:0)).forEach(s=>{
+    const op=dimmed(s.name)?.15:1;
     const pts=s.points.slice().sort((a,b)=>a.x-b.x);
-    if(pts.length>1) el("path",{d:pts.map((p,i)=>(i?"L":"M")+x(p.x).toFixed(1)+","+y(p.y).toFixed(1)).join(""),fill:"none",stroke:s.color,"stroke-width":2,"stroke-linejoin":"round","stroke-linecap":"round","stroke-dasharray":s.dash||""},svg);
-    if(o.markers!==false) pts.forEach(p=>mark(svg,s.shape,x(p.x),y(p.y),p.flag?5:4,{fill:p.flag?css("--warning"):s.color,stroke:css("--surface-1"),"stroke-width":2}));
+    if(pts.length>1) el("path",{d:pts.map((p,i)=>(i?"L":"M")+x(p.x).toFixed(1)+","+y(p.y).toFixed(1)).join(""),fill:"none",stroke:s.color,"stroke-width":state.focus&&!dimmed(s.name)&&runnerByName(s.name)?2.6:2,"stroke-linejoin":"round","stroke-linecap":"round","stroke-dasharray":s.dash||"",opacity:op},svg);
+    if(o.markers!==false) pts.forEach(p=>mark(svg,s.shape,x(p.x),y(p.y),p.flag?5:4,{fill:p.flag?css("--warning"):s.color,stroke:css("--surface-1"),"stroke-width":2,opacity:op}));
   });
-  if(o.endLabels && series.length<=4) series.forEach(s=>{ const p=s.points.reduce((a,b)=>b.x>a.x?b:a); el("text",{x:x(p.x)-6,y:y(p.y)-10,"text-anchor":"end",class:"lbl"},svg).textContent=o.yFmt?o.yFmt(p.y):p.y; });
+  if(o.endLabels){
+    const L=series.filter(s=>!dimmed(s.name)).map(s=>{ const p=s.points.reduce((a,b)=>b.x>a.x?b:a); return {s, px:x(p.x), y:y(p.y)-10, txt:(series.length>1?s.name+" ":"")+(o.yFmt?o.yFmt(p.y):p.y)}; }).sort((a,b)=>a.y-b.y);
+    for(let i=1;i<L.length;i++) if(L[i].y-L[i-1].y<14) L[i].y=L[i-1].y+14;
+    L.forEach(l=>{ el("text",{x:l.px-6,y:l.y,"text-anchor":"end",class:"lbl",stroke:css("--surface-1"),"stroke-width":4,"paint-order":"stroke"},svg).textContent=l.txt; });
+  }
   /* crosshair */
   const cross=el("line",{y1:m.t,y2:m.t+ih,stroke:css("--axis"),"stroke-dasharray":"3 3",opacity:0},svg);
   const hit=el("rect",{x:m.l,y:m.t,width:iw,height:ih,class:"hit"},svg);
@@ -480,7 +554,7 @@ function scatter(container, series, o){
   xt.ticks.forEach(t=>{ el("line",{x1:x(t),x2:x(t),y1:m.t,y2:m.t+ih,class:"gridl"},svg); el("text",{x:x(t),y:H-m.b+16,"text-anchor":"middle"},svg).textContent=t; });
   el("text",{x:m.l+iw/2,y:H-4,"text-anchor":"middle",class:"ttl"},svg).textContent=o.xTitle;
   series.forEach(s=>s.points.forEach(p=>{
-    mark(svg,s.shape,x(p.x),y(p.y),6,{fill:s.color,stroke:css("--surface-1"),"stroke-width":2,"fill-opacity":.9});
+    mark(svg,s.shape,x(p.x),y(p.y),6,{fill:s.color,stroke:css("--surface-1"),"stroke-width":2,"fill-opacity":dimmed(s.name)?.12:.9,"stroke-opacity":dimmed(s.name)?.2:1});
     const h=el("circle",{cx:x(p.x),cy:y(p.y),r:13,class:"hit"},svg);
     h.addEventListener("mousemove",e=>showTip(e,p.head,p.rows)); h.addEventListener("mouseleave",hideTip);
     if(p.onclick){ h.style.cursor="pointer"; h.addEventListener("click",p.onclick); }
@@ -568,10 +642,9 @@ function renderOverview(){
   document.querySelectorAll("#runnerCards .ract").forEach(b=>b.addEventListener("click",()=>openRun(+b.dataset.act)));
   const act=activeRunners().filter(r=>r.connected), weeks=weeksList();
   const lg=act.map(r=>({name:r.name,shape:SHAPES[r.slot%4],color:rColor(r)}));
-  legend("#lgMin",lg);
-  barChart($("#chMin"), weeks.map(fmtDateShort), act.map(r=>({name:r.name,color:rColor(r),
-      values:weeks.map(w=>Math.round(allActs.filter(x=>x.runner===r && +weekStart(x.date)===+w).reduce((a,b)=>a+b.duration,0)/60))})),
-    {yFmt:v=>Math.round(v), labelMax:true, tipHead:ci=>"שבוע מ-"+fmtDateShort(weeks[ci]),
+  legend("#lgMin", weeks.length>8? [] : lg);
+  multiBars($("#chMin"), act, weeks.map(fmtDateShort), (r,i)=>Math.round(allActs.filter(x=>x.runner===r && +weekStart(x.date)===+weeks[i]).reduce((a,b)=>a+b.duration,0)/60),
+    {yFmt:v=>Math.round(v), labelMax:true, sumFmt:v=>"· "+(v.reduce((a,b)=>a+b,0)/60).toFixed(1)+" ש׳", tipHead:ci=>"שבוע מ-"+fmtDateShort(weeks[ci]),
      tipRows:(s,ci)=>{ const r=act.find(x=>x.name===s.name), xs=allActs.filter(x=>x.runner===r && +weekStart(x.date)===+weeks[ci]); const by={}; xs.forEach(x=>by[x.cat]=(by[x.cat]||0)+x.duration);
        return [[s.name,s.values[ci]+" דק׳",s.color]].concat(Object.keys(by).map(k=>[catIcon(k)+" "+catName(k),Math.round(by[k]/60)+" דק׳"])); }});
   const catsUsed=Object.keys(CATS).filter(k=>visActs().some(x=>x.cat===k));
@@ -580,10 +653,9 @@ function renderOverview(){
     return `<div style="margin-bottom:12px"><div style="display:flex;align-items:center;gap:8px;font-weight:600"><span class="dot" style="background:${rColor(r)}"></span>${esc(r.name)} <span class="muted num" style="font-weight:400">${(tot/3600).toFixed(1)} ש׳</span></div>
       <div class="zones" style="height:18px">${catsUsed.map(k=>{const v=xs.filter(x=>x.cat===k).reduce((a,b)=>a+b.duration,0); return v?`<div title="${catName(k)}: ${(v/3600).toFixed(1)} ש׳" style="flex:${v};background:${catCol[k]}"></div>`:"";}).join("")}</div>
       <div class="legend">${catsUsed.map(k=>{const v=xs.filter(x=>x.cat===k).reduce((a,b)=>a+b.duration,0); return v?`<span><i class="sw" style="background:${catCol[k]}"></i>${catIcon(k)} ${catName(k)}: <span class="num">${(v/3600).toFixed(1)} ש׳ · ${Math.round(v/tot*100)}%</span></span>`:"";}).join("")}</div></div>`; }).join("") || '<p class="muted">אין נתונים</p>';
-  legend("#lgWeekly",lg); legend("#lgPace",lg,"line"); legend("#lgEff",lg,"dot"); legend("#lgVo2",lg,"line");
-  barChart($("#chWeekly"), weeks.map(fmtDateShort), act.map(r=>({name:r.name,shape:SHAPES[r.slot%4],color:rColor(r),
-      values:weeks.map(w=>km(allRuns.filter(x=>x.runner===r && +weekStart(x.date)===+w).reduce((a,b)=>a+b.distance,0)))})),
-    {yFmt:v=>+v.toFixed(1), labelMax:true, tipHead:ci=>"שבוע מ-"+fmtDateShort(weeks[ci]),
+  legend("#lgWeekly", weeks.length>8? [] : lg); legend("#lgPace",lg,"line"); legend("#lgEff",lg,"dot"); legend("#lgVo2",lg,"line");
+  multiBars($("#chWeekly"), act, weeks.map(fmtDateShort), (r,i)=>km(allRuns.filter(x=>x.runner===r && +weekStart(x.date)===+weeks[i]).reduce((a,b)=>a+b.distance,0)),
+    {yFmt:v=>+v.toFixed(1), labelMax:true, sumFmt:v=>"· "+v.reduce((a,b)=>a+b,0).toFixed(0)+' ק"מ', tipHead:ci=>"שבוע מ-"+fmtDateShort(weeks[ci]),
      tipRows:(s,ci)=>{ const r=act.find(x=>x.name===s.name), rs=allRuns.filter(x=>x.runner===r && +weekStart(x.date)===+weeks[ci]); return [[s.name,s.values[ci].toFixed(1)+' ק"מ',s.color],["ריצות",String(rs.length)]]; }});
   const weekly = weeks.length>10;
   $("#chPace").parentElement.querySelector("h2").textContent = weekly ? "קצב ממוצע בכל שבוע" : "קצב בכל ריצה";
@@ -631,7 +703,8 @@ function renderRuns(){
   if(sel && sel.cat!=="run") renderOtherDetail(sel); else renderDetail();
 }
 function openRun(id){ state.selRun=id; state.cat="all"; document.querySelector('nav.tabs button[data-view="runs"]').click(); }
-const exName=s=>String(s||"").toLowerCase().split("_").map(w=>w? w[0].toUpperCase()+w.slice(1):"").join(" ");
+const EXHE={BENCH_PRESS:"לחיצת חזה",SQUAT:"סקוואט",DEADLIFT:"דדליפט",PULL_UP:"מתח",PUSH_UP:"שכיבות סמיכה",LUNGE:"מכרעים",PLANK:"פלאנק",ROW:"חתירה",SHOULDER_PRESS:"לחיצת כתפיים",CURL:"כפיפת מרפקים",TRICEPS_EXTENSION:"פשיטת מרפקים",LATERAL_RAISE:"הרחקת כתפיים",CRUNCH:"כפיפות בטן",CORE:"ליבה",CALF_RAISE:"הרמות עקב",HIP_RAISE:"גשר אגן",HIP_STABILITY:"יציבות אגן",LEG_CURL:"כפיפת ברכיים",LEG_RAISE:"הרמות רגליים",CHEST_FLY:"פרפר",SHRUG:"משיכת כתפיים",SIT_UP:"בטן",CARDIO:"קרדיו",FLYE:"פרפר",HYPEREXTENSION:"פשיטת גב",OLYMPIC_LIFT:"הרמה אולימפית",PLYO:"פליאומטריה",CARRY:"נשיאה",CHOP:"חיתוך",SANDBAG:"שק חול",SLED:"מזחלת",TOTAL_BODY:"כל הגוף",WARM_UP:"חימום",RUN:"ריצה",BANDED_EXERCISES:"גומיות",BATTLE_ROPE:"חבלים",ELLIPTICAL:"אליפטיקל",FLOOR_CLIMB:"טיפוס",INDOOR_BIKE:"אופני כושר",INDOOR_ROW:"חתירה במכשיר",LADDER:"סולם",MOVE:"תנועה",POSE:"תנוחה",STAIR_STEPPER:"מדרגות",SUSPENSION:"TRX",TIRE:"צמיג",BIKE_OUTDOOR:"אופניים",RUN_INDOOR:"הליכון"};
+const exName=(name,cat)=>{ const he=EXHE[cat]||EXHE[name]; const en=String(name||"").toLowerCase().split("_").map(w=>w? w[0].toUpperCase()+w.slice(1):"").join(" "); return he? he+(name&&name!==cat?` <span class="muted" style="font-size:11px">(${en})</span>`:"") : en; };
 const ZNAMES=["אזור 1 · התאוששות","אזור 2 · קל/אירובי","אזור 3 · בינוני","אזור 4 · סף","אזור 5 · מקסימלי"], ZCOLS=["var(--z1)","var(--z2)","var(--z3)","var(--z4)","var(--z5)"];
 function zonesHtml(z){ const tot=z.reduce((a,b)=>a+b,0)||1;
   return `<div class="zones">${z.map((v,i)=>v?`<div style="flex:${v};background:${ZCOLS[i]}"></div>`:"").join("")}</div>`+
@@ -646,7 +719,7 @@ function renderOtherDetail(a){
     <div class="stat-row">${tiles.map(t=>`<div class="tile"><div class="k">${t[0]}</div><div class="v"><span class="num">${t[1]}</span><small>${t[2]}</small></div></div>`).join("")}</div>
     <div class="grid g2">
       <div><h2 style="font-size:14px;margin:0 0 6px">זמן באזורי דופק</h2>${a.zones&&a.zones.some(v=>v)?zonesHtml(a.zones):'<p class="muted">אין נתוני דופק לאימון הזה</p>'}</div>
-      <div>${a.cat==="strength"?`<h2 style="font-size:14px;margin:0 0 6px">תרגילים</h2>${groups.length?`<div class="tablewrap"><table><thead><tr><th class="nosort">תרגיל</th><th class="nosort">סטים</th><th class="nosort">חזרות</th><th class="nosort">משקל מקס׳</th></tr></thead><tbody style="cursor:default">${groups.map(g=>`<tr style="cursor:default"><td>${esc(g.ex==="UNKNOWN"?"תרגיל לא מזוהה":exName(g.ex))}</td><td class="num">${g.sets.length}</td><td class="num">${g.sets.map(x=>x.reps??"–").join(" · ")}</td><td>${g.sets.some(x=>x.kg)?`<span class="num">${Math.max(...g.sets.map(x=>x.kg||0))}</span> ק"ג`:"–"}</td></tr>`).join("")}</tbody></table></div>`:'<p class="muted">השעון לא שמר תרגילים לאימון הזה. כדי שיופיעו, צריך לסמן את התרגילים בשעון במהלך האימון או לערוך אותם באפליקציה.</p>'}`
+      <div>${a.cat==="strength"?`<h2 style="font-size:14px;margin:0 0 6px">תרגילים</h2>${groups.length?`<div class="tablewrap"><table><thead><tr><th class="nosort">תרגיל</th><th class="nosort">סטים</th><th class="nosort">חזרות</th><th class="nosort">משקל מקס׳</th></tr></thead><tbody style="cursor:default">${groups.map(g=>`<tr style="cursor:default"><td>${g.ex==="UNKNOWN"?"תרגיל לא מזוהה":exName(g.ex,g.sets[0].cat)}</td><td class="num">${g.sets.length}</td><td class="num">${g.sets.map(x=>x.reps??"–").join(" · ")}</td><td>${g.sets.some(x=>x.kg)?`<span class="num">${Math.max(...g.sets.map(x=>x.kg||0))}</span> ק"ג`:"–"}</td></tr>`).join("")}</tbody></table></div>`:'<p class="muted">השעון לא שמר תרגילים לאימון הזה. כדי שיופיעו, צריך לסמן את התרגילים בשעון במהלך האימון או לערוך אותם באפליקציה.</p>'}`
         :`<h2 style="font-size:14px;margin:0 0 6px">סיכום</h2><p class="muted" style="font-size:13px">${a.cat==="football"?"במשחק/אימון כדורגל אין חלוקה לק\"מ – הדופק, הזמן באזורים והעומס הם הנתונים החשובים.":"אין פירוט נוסף לסוג האימון הזה."}</p>`}</div>
     </div>`;
 }
@@ -738,11 +811,11 @@ function renderCmpRunners(){
   const rows=[["ריצות",s=>s.n],["סה\"כ ק\"מ",s=>km(s.dist).toFixed(1)],["ממוצע ק\"מ לשבוע",s=>{ if(!s.n) return "–"; const first=weekStart(new Date(Math.min(...s.runs.map(x=>+x.date)))); const n=Math.round((weekStart(refDate)-first)/(7*864e5))+1; return (km(s.dist)/n).toFixed(1); }],["זמן ריצה",s=>fmtDur(s.dur)],["קצב ממוצע",s=>fmtPace(s.pace)],["ריצה ארוכה",s=>s.longest?km(s.longest.distance).toFixed(1)+' ק"מ':"–"],["דופק ממוצע",s=>s.avgHr??"–"],["קדנס ממוצע",s=>s.cad??"–"],["טיפוס מצטבר",s=>s.elev+" מ׳"],["VO₂max",s=>s.vo2??"–"],["% זמן באזור 1–2",s=>{const t=s.zt.reduce((a,b)=>a+b,0)||1; return Math.round((s.zt[0]+s.zt[1]+s.zt[2])/t*100)+"%";}],["אימונים אחרים",s=>{const xs=visActs().filter(x=>x.runner===s.r&&x.cat!=="run"); return xs.length? xs.length+" ("+fmtDur(xs.reduce((a,b)=>a+b.duration,0))+")":"–";}],["שינה ממוצעת",s=>{const n=nightsOf(s.r); return n.length? fmtHM(n.reduce((a,b)=>a+b.total,0)/n.length):"–";}]];
   $("#runnersTable").innerHTML=`<table><thead><tr><th class="nosort"></th>${st.map(x=>`<th class="nosort"><span class="dot" style="background:${rColor(x.r)};margin-inline-end:6px"></span>${esc(x.r.name)}</th>`).join("")}</tr></thead><tbody style="cursor:default">${rows.map(row=>`<tr style="cursor:default"><td class="muted">${row[0]}</td>${st.map(x=>`<td class="num">${x.s?row[1](x.s):'<span class="muted">לא מחובר</span>'}</td>`).join("")}</tr>`).join("")}</tbody></table>`;
   const con=activeRunners().filter(r=>r.connected); const lg=con.map(r=>({name:r.name,shape:SHAPES[r.slot%4],color:rColor(r)}));
-  legend("#lgCum",lg,"line"); legend("#lgLong",lg);
+  legend("#lgCum",lg,"line"); legend("#lgLong", weeks.length>8? [] : lg);
   lineChart($("#chCum"),con.map(r=>{ let c=0; const rs=visRuns().filter(x=>x.runner===r).slice().reverse(); return {name:r.name,shape:SHAPES[r.slot%4],color:rColor(r),points:rs.map(x=>{c+=x.distance; return {x:+x.date,y:+km(c).toFixed(1)};})}; }),
-    {yZero:true,yFmt:v=>+(+v).toFixed(1),xTicks:dateTicks,xFmt:t=>fmtDateShort(new Date(t)),xFmtLong:t=>fmtDate(new Date(t)),endLabels:true});
-  barChart($("#chLong"),weeks.map(fmtDateShort),con.map(r=>({name:r.name,shape:SHAPES[r.slot%4],color:rColor(r),values:weeks.map(w=>km(Math.max(0,...allRuns.filter(x=>x.runner===r && +weekStart(x.date)===+w).map(x=>x.distance))))})),
-    {yFmt:v=>+(+v).toFixed(1),labelMax:true,tipHead:ci=>"שבוע מ-"+fmtDateShort(weeks[ci]),tipRows:(s,ci)=>[[s.name,s.values[ci].toFixed(1)+' ק"מ',s.color]]});
+    {yZero:true,yFmt:v=>+(+v).toFixed(0),xTicks:dateTicks,xFmt:t=>fmtDateShort(new Date(t)),xFmtLong:t=>fmtDate(new Date(t)),endLabels:true});
+  multiBars($("#chLong"), con, weeks.map(fmtDateShort), (r,i)=>km(Math.max(0,...allRuns.filter(x=>x.runner===r && +weekStart(x.date)===+weeks[i]).map(x=>x.distance))),
+    {yFmt:v=>+(+v).toFixed(1),labelMax:true,sumFmt:v=>"· הכי ארוכה "+Math.max(...v).toFixed(1)+' ק"מ',tipHead:ci=>"שבוע מ-"+fmtDateShort(weeks[ci]),tipRows:(s,ci)=>[[s.name,s.values[ci].toFixed(1)+' ק"מ',s.color]]});
   $("#zonesCmp").innerHTML = con.map(r=>{ const s=stats(r), t=s.zt.reduce((a,b)=>a+b,0)||1; const Z=zoneBreakdown([],r);
     return `<div style="margin-bottom:12px"><div style="display:flex;align-items:center;gap:8px;font-weight:600"><span class="dot" style="background:${rColor(r)}"></span>${esc(r.name)}</div>
     <div class="zones" style="height:22px">${s.zt.map((v,i)=>v?`<div title="${Z.names[i]}: ${Math.round(v/t*100)}%" style="flex:${v};background:${Z.cols[i]}"></div>`:"").join("")}</div>
@@ -806,25 +879,152 @@ function renderSleep(){
   if(!state.stageRunner || !con.some(r=>r.id===state.stageRunner)) state.stageRunner=(act[0]||con[0]||{}).id;
   $("#stageRunner").innerHTML=con.map(r=>`<button class="chip" data-id="${r.id}" aria-pressed="${state.stageRunner===r.id}"><span class="dot" style="background:${rColor(r)}"></span>${esc(r.name)}</button>`).join("");
   document.querySelectorAll("#stageRunner .chip").forEach(b=>b.addEventListener("click",()=>{ state.stageRunner=b.dataset.id; renderSleep(); }));
-  const keys=[{k:"deep",name:"עמוקה",color:"#1757ac"},{k:"light",name:"קלה",color:"#6aabf1"},{k:"rem",name:"REM",color:"#9887ef"},{k:"awake",name:"ערות",color:"#f18a59"}];
+  const keys=[{k:"deep",name:"עמוקה",color:"#1757ac"},{k:"light",name:"קלה",color:"#6aabf1"},{k:"rem",name:"חלומות (REM)",color:"#9887ef"},{k:"awake",name:"ערות",color:"#f18a59"}];
   $("#lgStages").innerHTML=keys.map(k=>`<span><i class="sw" style="background:${k.color}"></i>${k.name}</span>`).join("");
   const sr=runners.find(r=>r.id===state.stageRunner);
   stackedBars($("#chStages"), sr? nightsOf(sr):[], keys, {});
 }
 
+/* ---------- GOALS & LOAD ---------- */
+const kmIn=(r,from,to)=>km(allRuns.filter(x=>x.runner===r && x.date>=from && x.date<to).reduce((a,b)=>a+b.distance,0));
+function weekKmOf(r,ws){ const we=new Date(ws); we.setDate(we.getDate()+7); return kmIn(r,ws,we); }
+function last7(r,offsetWeeks){ const to=dayEnd(refDate); to.setDate(to.getDate()-7*(offsetWeeks||0)); const from=new Date(to); from.setDate(from.getDate()-7); return kmIn(r,from,to); }
+function goalFor(r){
+  const fixed=D.goals&&D.goals[r.id]; if(fixed) return {v:+fixed,auto:false};
+  const ws=weekStart(refDate), vals=[1,2,3].map(i=>{const w=new Date(ws); w.setDate(w.getDate()-7*i); return weekKmOf(r,w);});
+  const avg=vals.reduce((a,b)=>a+b,0)/3; if(avg<1) return null;
+  return {v:Math.round(avg*1.1),auto:true};
+}
+function loadOf(r){
+  const now=dayEnd(refDate), d7=new Date(now); d7.setDate(d7.getDate()-7); const d35=new Date(now); d35.setDate(d35.getDate()-35);
+  const acute=kmIn(r,d7,now), chronic=kmIn(r,d35,d7)/4;
+  if(chronic<3) return null;
+  const ratio=acute/chronic;
+  const st = ratio>1.5? ["critical","⛔","עלייה חדה מדי – סיכון לפציעה"] : ratio>1.3? ["warning","⚠️","עלייה מהירה – כדאי להאט"] : ratio<0.8? ["neutral","💤","שבוע קל מהרגיל"] : ["good","✅","עומס מאוזן"];
+  return {ratio,acute,chronic,cls:st[0],icon:st[1],label:st[2]};
+}
+const stColor=c=>({critical:"var(--critical)",warning:"var(--warning)",good:"var(--good)",neutral:"var(--text-tertiary)"}[c]);
+const statusHtml=L=>L?`<span class="status" style="border-color:${stColor(L.cls)};color:var(--text-primary)">${L.icon} ${L.label} <span class="muted num">(${L.ratio.toFixed(2)})</span></span>`:'<span class="muted" style="font-size:12.5px">צריך עוד כמה שבועות של נתונים</span>';
+function raceInfo(){ const rc=D.race; if(!rc||!rc.date) return null; const d=parseD(rc.date+" 07:00"); const days=Math.ceil((d-dayStart(new Date()))/864e5); return {name:rc.name||"המרתון",date:d,days,weeks:Math.floor(days/7)}; }
+
+/* ---------- CALENDAR ---------- */
+const MONTHS=["ינואר","פברואר","מרץ","אפריל","מאי","יוני","יולי","אוגוסט","ספטמבר","אוקטובר","נובמבר","דצמבר"];
+state.cal={};
+function renderCalendar(box, list, key){
+  if(!state.cal[key]) state.cal[key]=new Date(refDate.getFullYear(), refDate.getMonth(), 1);
+  const m0=state.cal[key], first=new Date(m0), start=new Date(first); start.setDate(1-first.getDay());
+  const multi=list.length>1, today=isoDay(new Date());
+  let cells="";
+  for(let i=0;i<42;i++){
+    const d=new Date(start); d.setDate(start.getDate()+i);
+    if(i>=35 && d.getMonth()!==m0.getMonth()) break;
+    const ev=allActs.filter(x=>list.includes(x.runner) && isoDay(x.date)===isoDay(d));
+    const show=ev.slice(0,3);
+    cells+=`<div class="day${d.getMonth()!==m0.getMonth()?" out":""}${isoDay(d)===today?" today":""}"><span class="dnum num">${d.getDate()}</span>${show.map(x=>`<button class="ev" data-act="${x.id}" style="--ec:${multi?rColor(x.runner):"var(--surface-3)"}" title="${esc(x.runner.name)} · ${catName(x.cat)}">${catIcon(x.cat)} ${x.cat==="run"?km(x.distance).toFixed(1):Math.round(x.duration/60)+"′"}${multi?" "+esc(x.runner.name):""}</button>`).join("")}${ev.length>3?`<span class="more">+${ev.length-3} נוספים</span>`:""}</div>`;
+  }
+  box.innerHTML=`<div class="cal-head"><button class="cal-nav" data-d="-1" aria-label="חודש קודם">›</button><b>${MONTHS[m0.getMonth()]} ${m0.getFullYear()}</b><button class="cal-nav" data-d="1" aria-label="חודש הבא">‹</button></div>
+    <div class="cal">${dayNames.map(n=>`<div class="dn">${n}</div>`).join("")}${cells}</div>`;
+  box.querySelectorAll(".cal-nav").forEach(b=>b.addEventListener("click",()=>{ const m=state.cal[key]; state.cal[key]=new Date(m.getFullYear(), m.getMonth()+(+b.dataset.d), 1); renderCalendar(box,list,key); }));
+  box.querySelectorAll(".ev").forEach(b=>b.addEventListener("click",()=>openRun(+b.dataset.act)));
+}
+
+/* ---------- LEADERBOARD ---------- */
+function leaderboard(){
+  const ws=weekStart(refDate), prev=new Date(ws); prev.setDate(prev.getDate()-7);
+  const rows=runners.filter(r=>r.connected).map(r=>{ const k=last7(r,0), kp=last7(r,1);
+    const to=dayEnd(refDate), from=new Date(to); from.setDate(from.getDate()-7); const xs=allActs.filter(x=>x.runner===r && x.date>=from && x.date<=to);
+    return {r,k,kp,n:xs.length,min:Math.round(xs.reduce((a,b)=>a+b.duration,0)/60),L:loadOf(r)}; }).sort((a,b)=>b.k-a.k);
+  $("#leadDesc").textContent="7 הימים האחרונים · מדורג לפי ק\"מ ריצה";
+  $("#leadTable").innerHTML=`<table class="lead"><thead><tr><th class="nosort">#</th><th class="nosort">רץ</th><th class="nosort">ק"מ ב-7 ימים</th><th class="nosort">7 הימים שלפני</th><th class="nosort">שינוי</th><th class="nosort">אימונים</th><th class="nosort">דקות אימון</th><th class="nosort">עומס</th></tr></thead><tbody style="cursor:default">${rows.map((x,i)=>{
+      const diff=x.k-x.kp;
+      return `<tr style="cursor:default"><td>${["🥇","🥈","🥉"][i]||i+1}</td><td><span class="dot" style="background:${rColor(x.r)};margin-inline-end:6px"></span>${esc(x.r.name)}</td><td class="num"><b>${x.k.toFixed(1)}</b></td>
+        <td class="num">${x.kp.toFixed(1)}</td><td class="num">${diff>=0?"▲":"▼"} ${Math.abs(diff).toFixed(1)}</td>
+        <td class="num">${x.n}</td><td class="num">${x.min}</td><td>${x.L?`${x.L.icon} <span class="muted">${x.L.label}</span>`:'<span class="muted">–</span>'}</td></tr>`; }).join("")||'<tr><td colspan="8" class="muted">אין רצים מחוברים</td></tr>'}</tbody></table>`;
+}
+
+/* ---------- WHO AM I ---------- */
+let me=null; try{ me=localStorage.getItem("md-me"); }catch(e){}
+function meRunner(){ return runners.find(r=>r.id===me)||null; }
+function renderMeBtn(){ const r=meRunner(); $("#meBtn").innerHTML = r? `<span class="dot" style="background:${rColor(r)}"></span>${esc(r.name)} ▾` : "👤 מי אתה?"; }
+function openPicker(){
+  $("#pickerOpts").innerHTML=runners.map(r=>`<button class="opt" data-id="${r.id}"><span class="avatar" style="width:30px;height:30px;background:${rColor(r)}">${esc(r.name[0])}</span>${esc(r.name)}</button>`).join("");
+  $("#picker").style.display="grid";
+  document.querySelectorAll("#pickerOpts .opt").forEach(b=>b.addEventListener("click",()=>{ me=b.dataset.id; try{localStorage.setItem("md-me",me);}catch(e){} $("#picker").style.display="none"; renderMeBtn(); goTab("home"); }));
+}
+$("#pickerSkip").addEventListener("click",()=>{ $("#picker").style.display="none"; me=null; try{localStorage.removeItem("md-me");}catch(e){} renderMeBtn(); goTab("overview"); });
+$("#meBtn").addEventListener("click",openPicker);
+function goTab(v){ const b=document.querySelector(`nav.tabs button[data-view="${v}"]`); if(b) b.click(); }
+
+/* ---------- HOME ---------- */
+function renderHome(){
+  const r=meRunner(), box=$("#homeBody");
+  if(!r){ box.innerHTML=`<div class="card"><h2>עוד לא בחרת מי אתה</h2><p class="desc">בחירה אחת, והמסך הזה יציג את הנתונים שלך.</p><button class="chip" id="homePick" aria-pressed="true">בחר משתמש</button></div>`; $("#homePick").addEventListener("click",openPicker); return; }
+  if(!r.connected){ box.innerHTML=`<div class="card"><h2>היי ${esc(r.name)} 👋</h2><p class="desc">עדיין לא חיברת את הגרמין. ברגע שתריץ את הקובץ ששלחו לך, הנתונים שלך יופיעו כאן בעדכון הבא.</p></div>`; return; }
+  const c=rColor(r), s=stats(r), L=loadOf(r), rc=raceInfo(), pr=preds(r);
+  const ws=weekStart(refDate), wk=last7(r,0), wkPrev=last7(r,1), dWk=wk-wkPrev;
+  const nights=(r.sleep||[]).filter(n=>n.total).slice(-7), sAvg=nights.length? nights.reduce((a,b)=>a+b.total,0)/nights.length : null;
+  const others=runners.filter(o=>o.connected), rank=others.map(o=>({o,k:last7(o,0)})).sort((a,b)=>b.k-a.k).findIndex(x=>x.o===r)+1;
+  box.innerHTML=`
+  <div class="card runner-card" style="--rc:${c};margin-bottom:16px"><div class="hero">
+    <div><div class="rc-top" style="margin:0 0 8px"><div class="avatar" style="width:44px;height:44px;font-size:18px">${esc(r.name[0])}</div><div><div class="rc-name" style="font-size:20px">היי ${esc(r.name)} 👋</div><div class="rc-status">${others.length>1?`מקום ${rank} מתוך ${others.length} ב-7 הימים האחרונים`:"השבוע שלך"}</div></div></div>
+      ${rc?`<div class="lab">${esc(rc.name)}</div><div class="big num">${rc.days>0?rc.days:0} <span style="font-size:14px;font-weight:500" class="muted">ימים (${rc.weeks} שבועות)</span></div>`:`<div class="lab">ספירה לאחור למרוץ</div><div class="muted" style="font-size:12.5px">עוד לא נקבע תאריך מרוץ</div>`}</div>
+    <div><div class="lab">ק"מ ב-7 הימים האחרונים</div><div class="big num">${wk.toFixed(1)}</div><div class="muted" style="font-size:12px;margin-top:6px">7 הימים שלפני: <span class="num">${wkPrev.toFixed(1)}</span> ק"מ · <span class="num">${dWk>=0?"▲":"▼"} ${Math.abs(dWk).toFixed(1)}</span></div></div>
+    <div><div class="lab">עומס אימונים</div>${statusHtml(L)}${L?`<div class="muted" style="font-size:12px;margin-top:6px">7 ימים אחרונים: <span class="num">${L.acute.toFixed(1)}</span> ק"מ · ממוצע שבועי קודם: <span class="num">${L.chronic.toFixed(1)}</span></div>`:""}</div>
+    <div><div class="lab">שינה (7 לילות אחרונים)</div><div class="big num">${sAvg?fmtHM(sAvg):"–"}</div><div class="muted" style="font-size:12px">${sAvg?"שעות בממוצע":"אין נתוני שינה"}</div></div>
+  </div></div>
+  <div class="grid g2">
+    <div class="card"><div class="card-head"><div><h2>הנתונים שלי בטווח</h2><p class="desc">${rangeLabel()}</p></div></div>
+      <div class="tiles" style="grid-template-columns:repeat(3,1fr)">
+        <div class="tile"><div class="k">ק"מ ריצה</div><div class="v"><span class="num">${km(s.dist).toFixed(1)}</span></div></div>
+        <div class="tile"><div class="k">קצב ממוצע</div><div class="v"><span class="num">${fmtPace(s.pace)}</span></div></div>
+        <div class="tile"><div class="k">ריצה ארוכה</div><div class="v"><span class="num">${s.longest?km(s.longest.distance).toFixed(1):"–"}</span></div></div>
+        <div class="tile"><div class="k">אימונים</div><div class="v"><span class="num">${visActs().filter(x=>x.runner===r).length}</span></div></div>
+        <div class="tile"><div class="k">VO₂max</div><div class="v"><span class="num">${s.vo2??"–"}</span></div></div>
+        <div class="tile"><div class="k">דופק ממוצע בריצה</div><div class="v"><span class="num">${s.avgHr??"–"}</span></div></div>
+      </div>
+      <div class="recent"><h3>זמן צפוי למרוץ ${pr&&pr.src==="est"?'<span class="muted" style="font-weight:400">(הערכה)</span>':''}</h3></div>
+      <div class="preds" style="margin-top:0">${PRED.map(([lbl,k])=>`<div class="pred"><div class="k">${lbl==="5K"?"5 ק\"מ":lbl==="10K"?"10 ק\"מ":lbl+" ק\"מ"}</div><div class="v num">${pr&&pr.v[k]?fmtDur(pr.v[k]):"–"}</div></div>`).join("")}</div>
+      <div class="recent"><h3>האימונים האחרונים שלי</h3>${allActs.filter(x=>x.runner===r).slice(0,6).map(x=>`<button class="ract" data-act="${x.id}"><span>${catIcon(x.cat)}</span><span>${fmtDate(x.date)} · ${x.cat==="run"?esc(x.kind):catName(x.cat)}</span><span class="muted">${x.cat==="run"?`<span class="num">${fmtKm(x.distance)}</span> ק"מ · <span class="num">${fmtPace(x.pace)}</span>`:`<span class="num">${fmtDur(x.duration)}</span>`}</span></button>`).join("")}</div>
+    </div>
+    <div class="card"><div class="card-head"><div><h2>לוח השנה שלי</h2><p class="desc">לחיצה על אימון פותחת פירוט</p></div></div><div id="calMe"></div></div>
+    <div class="card"><div class="card-head"><div><h2>ק"מ בשבוע</h2><p class="desc">כל עמודה היא שבוע (ראשון עד שבת)</p></div></div><div class="chart" id="chHomeWeekly"></div></div>
+    <div class="card"><div class="card-head"><div><h2>הקצב שלי</h2><p class="desc">דקות לק"מ · למעלה = מהיר יותר</p></div></div><div class="chart" id="chHomePace"></div></div>
+    <div class="card"><div class="card-head"><div><h2>שינה – 14 הלילות האחרונים</h2><p class="desc">שלבי שינה בכל לילה</p></div></div><div class="legend" id="lgHomeStages" style="margin-bottom:6px"></div><div class="chart" id="chHomeSleep"></div></div>
+    <div class="card"><div class="card-head"><div><h2>אני מול כולם</h2><p class="desc">ק"מ ריצה ב-7 הימים האחרונים</p></div></div><div id="homeVs"></div></div>
+  </div>`;
+  box.querySelectorAll(".ract").forEach(b=>b.addEventListener("click",()=>openRun(+b.dataset.act)));
+  renderCalendar($("#calMe"),[r],"me");
+  const weeks=weeksList().slice(-16);
+  barChart($("#chHomeWeekly"),weeks.map(fmtDateShort),[{name:r.name,color:c,values:weeks.map(w=>weekKmOf(r,w))}],{yFmt:v=>+(+v).toFixed(1),labelMax:true,tipHead:i=>"שבוע מ-"+fmtDateShort(weeks[i])});
+  const runs=allRuns.filter(x=>x.runner===r && inRange(x));
+  const pts = weeks.length>10 || runs.length>30
+    ? weeks.map(w=>{const rs=runs.filter(x=>+weekStart(x.date)===+w); if(!rs.length) return null; return {x:+w+3.5*864e5,y:pace(rs.reduce((a,b)=>a+b.duration,0),rs.reduce((a,b)=>a+b.distance,0))};}).filter(Boolean)
+    : runs.map(x=>({x:+x.date,y:x.pace,tip:[["מרחק",fmtKm(x.distance)+' ק"מ'],["סוג",x.kind]]}));
+  lineChart($("#chHomePace"),[{name:r.name,shape:SHAPES[r.slot%4],color:c,points:pts}],{invert:true,yTicks:paceTicks,yFmt:fmtPace,xTicks:dateTicks,xFmt:t=>fmtDateShort(new Date(t)),xFmtLong:t=>fmtDate(new Date(t)),empty:"אין ריצות בטווח"});
+  const keys=[{k:"deep",name:"עמוקה",color:"#1757ac"},{k:"light",name:"קלה",color:"#6aabf1"},{k:"rem",name:"חלומות (REM)",color:"#9887ef"},{k:"awake",name:"ערות",color:"#f18a59"}];
+  $("#lgHomeStages").innerHTML=keys.map(k=>`<span><i class="sw" style="background:${k.color}"></i>${k.name}</span>`).join("");
+  stackedBars($("#chHomeSleep"),(r.sleep||[]).filter(n=>n.total).slice(-14).map(n=>Object.assign({},n,{d:parseD(n.date+" 12:00")})),keys,{h:230});
+  const vs=others.map(o=>({o,k:last7(o,0)})).sort((a,b)=>b.k-a.k), mx=Math.max(1,...vs.map(v=>v.k));
+  $("#homeVs").innerHTML=vs.map(v=>`<div class="zrow" style="grid-template-columns:70px 1fr 60px;${v.o===r?"font-weight:700":""}"><span>${esc(v.o.name)}${v.o===r?" (אני)":""}</span><div class="zbar" style="height:14px"><i style="width:${v.k/mx*100}%;background:${rColor(v.o)};opacity:${v.o===r?1:.55}"></i></div><span class="num">${v.k.toFixed(1)}</span></div>`).join("");
+}
+
 /* ---------- render ---------- */
 function renderAll(){
-  renderChips();
+  renderChips(); renderMeBtn();
+  const vv=document.querySelector(".view.active").id; document.querySelectorAll("#runnerChips, #runnersLabel").forEach(e=>e.style.display=(vv==="view-home")?"none":"");
   const v=document.querySelector(".view.active").id;
-  if(v==="view-overview") renderOverview();
+  if(v==="view-home") renderHome();
+  if(v==="view-overview"){ renderOverview(); leaderboard(); const rc=raceInfo(); $("#raceBanner").style.display=rc?"flex":"none"; if(rc) $("#raceBanner").innerHTML=`<span style="font-size:26px">🏁</span><div><div style="font-weight:700;font-size:16px">${esc(rc.name)} · ${fmtDateShort(rc.date)}.${rc.date.getFullYear()}</div><div class="muted">עוד <b class="num" style="color:var(--text-primary)">${Math.max(0,rc.days)}</b> ימים · ${rc.weeks} שבועות</div></div>`;
+    const ca=activeRunners().filter(r=>r.connected); $("#lgCalAll").innerHTML=ca.map(r=>`<span><i class="sw" style="background:${rColor(r)}"></i>${esc(r.name)}</span>`).join(""); renderCalendar($("#calAll"),ca,"all"); }
   if(v==="view-runs") renderRuns();
   if(v==="view-cmpRuns") renderCmpRuns();
   if(v==="view-cmpRunners") renderCmpRunners();
   if(v==="view-sleep") renderSleep();
-  $("#foot").textContent="מתעדכן אוטומטית פעמיים ביום · מקור: "+(D.source||"Garmin Connect");
+  $("#foot").textContent="מתעדכן אוטומטית פעמיים ביום · מקור הנתונים: גרמין קונקט";
 }
 let rt; addEventListener("resize",()=>{clearTimeout(rt); rt=setTimeout(renderAll,150);});
-try{ const t=localStorage.getItem("md-tab"); if(t){ const b=document.querySelector(`nav.tabs button[data-view="${t}"]`); if(b){ document.querySelectorAll("nav.tabs button").forEach(x=>x.setAttribute("aria-selected",x===b)); document.querySelectorAll(".view").forEach(v=>v.classList.toggle("active",v.id==="view-"+t)); } } }catch(e){}
+(function(){ const t= me? "home" : "overview"; const b=document.querySelector(`nav.tabs button[data-view="${t}"]`); document.querySelectorAll("nav.tabs button").forEach(x=>x.setAttribute("aria-selected",x===b)); document.querySelectorAll(".view").forEach(v=>v.classList.toggle("active",v.id==="view-"+t)); })();
+if(!me) setTimeout(openPicker,50);
 renderAll();
 })();
 </script>

@@ -28,6 +28,8 @@ RUNNERS = [
     {"id": "asido", "name": "אסידו", "tokens": HOME / ".garminconnect-asido"},
     {"id": "asaf",  "name": "אסף",   "tokens": HOME / ".garminconnect-asaf"},
 ]
+# Marathon race (for the countdown)
+RACE = {"name": "מרתון ברלין", "date": "2027-09-26"}
 CACHE_DIR = HERE / "cache"
 SLEEP_REFRESH_DAYS = 3             # re-ask Garmin for the last N nights
 PAUSE = 0.25                       # seconds between uncached Garmin calls
@@ -271,6 +273,7 @@ def main():
     data = {
         "generated": dt.datetime.now(dt.timezone.utc).isoformat(timespec="seconds"),
         "startDate": START_DATE,
+        "race": RACE,
         "source": "Garmin Connect",
         "runners": runners,
     }
