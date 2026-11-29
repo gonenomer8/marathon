@@ -133,6 +133,14 @@ tbody tr.sel td{background:color-mix(in srgb,var(--accent) 14%,transparent)}
 .pred .k{font-size:11px;color:var(--text-secondary)} .pred .v{font-weight:700;font-size:14px}
 .typechips{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px}
 @media (max-width:700px){nav.tabs{order:5;width:100%;overflow-x:auto;margin-inline-start:0}nav.tabs button{white-space:nowrap}.hwrap{padding:12px}main{padding:14px 12px 40px}.cal .day{min-height:52px}}
+.kpis{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:12px;margin-bottom:16px}
+@media (max-width:900px){.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.kpi:last-child{grid-column:1/-1}}
+.kpi{background:var(--surface-1);border:1px solid var(--border);border-radius:14px;padding:14px 16px;box-shadow:var(--shadow)}
+.kpi .kl{font-size:12px;color:var(--text-secondary)}
+.kpi .kv{font-size:28px;font-weight:800;margin:4px 0 2px;line-height:1.15}
+.kpi .ks{font-size:12px;color:var(--text-tertiary)}
+.kpi .up{color:var(--good)} .kpi .down{color:var(--text-secondary)}
+td.num{direction:rtl;unicode-bidi:normal;text-align:right}
 .lgi{cursor:pointer;border-radius:6px;padding:1px 4px;transition:opacity .15s}
 .lgi:hover{background:var(--surface-2)}
 .lgi.off{opacity:.35}
@@ -306,7 +314,9 @@ tbody tr.sel td{background:color-mix(in srgb,var(--accent) 14%,transparent)}
   <!-- SLEEP -->
   <section class="view" id="view-sleep">
     <div class="grid" id="sleepCards" style="grid-template-columns:repeat(auto-fit,minmax(240px,1fr))"></div>
-    <div class="grid g2" style="margin-top:16px">
+    <div class="card" id="sleepLock" style="margin-top:16px;display:none"></div>
+    <h2 id="sleepMineTitle" style="font-size:16px;margin:22px 4px 0"></h2>
+    <div class="grid g2" id="sleepMine" style="margin-top:12px">
       <div class="card">
         <div class="card-head"><div><h2>משך שינה בכל לילה</h2><p class="desc">שעות שינה בפועל (בלי זמן ערות)</p></div><div class="legend" id="lgSleepDur"></div></div>
         <div class="chart" id="chSleepDur"></div>
@@ -316,7 +326,7 @@ tbody tr.sel td{background:color-mix(in srgb,var(--accent) 14%,transparent)}
         <div class="chart" id="chSleepScore"></div>
       </div>
       <div class="card">
-        <div class="card-head"><div><h2>שלבי שינה</h2><p class="desc">כל עמודה היא לילה</p></div><div class="typechips" id="stageRunner" style="margin:0"></div></div>
+        <div class="card-head"><div><h2>שלבי שינה</h2><p class="desc">30 הלילות האחרונים בטווח · כל עמודה היא לילה</p></div><div class="typechips" id="stageRunner" style="margin:0"></div></div>
         <div class="legend" id="lgStages" style="margin-bottom:6px"></div>
         <div class="chart" id="chStages"></div>
       </div>
@@ -798,8 +808,8 @@ function renderCmpRuns(){
   lineChart($("#chCmpPace"),S.map(s=>({name:s.name,color:s.color,points:s.pts.map(p=>({x:p.x,y:p.pace}))})),{invert:true,yTicks:paceTicks,yFmt:fmtPace,xmin:0,xFmt:v=>v,xFmtLong:v=>'ק"מ '+v,nearestPerSeries:true,empty:"בחר ריצות מהרשימה"});
   lineChart($("#chCmpHr"),S.map(s=>({name:s.name,color:s.color,points:s.pts.map(p=>({x:p.x,y:p.hr,flag:s.run.hrFlags.includes(p.i)}))})),{yFmt:v=>Math.round(v),xmin:0,xFmt:v=>v,xFmtLong:v=>'ק"מ '+v,nearestPerSeries:true,empty:"בחר ריצות מהרשימה"});
   const rows=[["מרחק",r=>fmtKm(r.distance)+' ק"מ'],["זמן",r=>fmtDur(r.duration)],["קצב ממוצע",r=>fmtPace(r.pace)],["הקילומטר המהיר",r=>fmtPace(Math.min(...r.laps.filter(l=>l.dist>=400).map(l=>pace(l.dur,l.dist))))],
-    ["חצי שני מול ראשון",r=>{const h=r.laps.length/2|0; if(h<1) return "–"; const a=r.laps.slice(0,h), b=r.laps.slice(h); const pa=pace(a.reduce((x,y)=>x+y.dur,0),a.reduce((x,y)=>x+y.dist,0)), pb=pace(b.reduce((x,y)=>x+y.dur,0),b.reduce((x,y)=>x+y.dist,0)); const d=Math.round(pb-pa); return (d<0?"מהיר ב-":"איטי ב-")+Math.abs(d)+" שנ׳/ק\"מ";}],
-    ["דופק ממוצע / מקס׳",r=>(r.avgHr??"–")+" / "+(r.maxHr??"–")],["קדנס",r=>r.cadence?Math.round(r.cadence):"–"],["הספק",r=>r.power?r.power+" W":"–"],["טיפוס",r=>(r.elevGain??"–")+" מ׳"],["קלוריות",r=>r.calories??"–"]];
+    ["חצי שני מול ראשון",r=>{const h=r.laps.length/2|0; if(h<1) return "–"; const a=r.laps.slice(0,h), b=r.laps.slice(h); const pa=pace(a.reduce((x,y)=>x+y.dur,0),a.reduce((x,y)=>x+y.dist,0)), pb=pace(b.reduce((x,y)=>x+y.dur,0),b.reduce((x,y)=>x+y.dist,0)); const d=Math.round(pb-pa); return (d<0?"מהיר ב-":"איטי ב-")+Math.abs(d)+" שניות לק\"מ";}],
+    ["דופק ממוצע / מקס׳",r=>(r.avgHr??"–")+" / "+(r.maxHr??"–")],["קדנס",r=>r.cadence?Math.round(r.cadence):"–"],["הספק",r=>r.power?r.power+" וואט":"–"],["טיפוס",r=>(r.elevGain??"–")+" מ׳"],["קלוריות",r=>r.calories??"–"]];
   $("#cmpTable").innerHTML = S.length? `<table><thead><tr><th class="nosort"></th>${S.map(s=>`<th class="nosort"><span class="dot" style="background:${s.color};margin-inline-end:6px"></span>${esc(s.name)}</th>`).join("")}</tr></thead><tbody style="cursor:default">${rows.map(r=>`<tr style="cursor:default"><td class="muted">${r[0]}</td>${S.map(s=>`<td class="num">${r[1](s.run)}</td>`).join("")}</tr>`).join("")}</tbody></table>` : '<p class="muted">בחר ריצות מהרשימה</p>';
 }
 
@@ -808,7 +818,7 @@ function renderCmpRunners(){
   const act=runners; const weeks=weeksList();
   $("#cmpRangeDesc").textContent = rangeLabel()+" · רץ שלא מחובר עדיין מופיע ריק";
   const st=act.map(r=>({r,s:r.connected?stats(r):null}));
-  const rows=[["ריצות",s=>s.n],["סה\"כ ק\"מ",s=>km(s.dist).toFixed(1)],["ממוצע ק\"מ לשבוע",s=>{ if(!s.n) return "–"; const first=weekStart(new Date(Math.min(...s.runs.map(x=>+x.date)))); const n=Math.round((weekStart(refDate)-first)/(7*864e5))+1; return (km(s.dist)/n).toFixed(1); }],["זמן ריצה",s=>fmtDur(s.dur)],["קצב ממוצע",s=>fmtPace(s.pace)],["ריצה ארוכה",s=>s.longest?km(s.longest.distance).toFixed(1)+' ק"מ':"–"],["דופק ממוצע",s=>s.avgHr??"–"],["קדנס ממוצע",s=>s.cad??"–"],["טיפוס מצטבר",s=>s.elev+" מ׳"],["VO₂max",s=>s.vo2??"–"],["% זמן באזור 1–2",s=>{const t=s.zt.reduce((a,b)=>a+b,0)||1; return Math.round((s.zt[0]+s.zt[1]+s.zt[2])/t*100)+"%";}],["אימונים אחרים",s=>{const xs=visActs().filter(x=>x.runner===s.r&&x.cat!=="run"); return xs.length? xs.length+" ("+fmtDur(xs.reduce((a,b)=>a+b.duration,0))+")":"–";}],["שינה ממוצעת",s=>{const n=nightsOf(s.r); return n.length? fmtHM(n.reduce((a,b)=>a+b.total,0)/n.length):"–";}]];
+  const rows=[["ריצות",s=>s.n],["סה\"כ ק\"מ",s=>km(s.dist).toFixed(1)],["ממוצע ק\"מ לשבוע",s=>{ if(!s.n) return "–"; const first=weekStart(new Date(Math.min(...s.runs.map(x=>+x.date)))); const n=Math.round((weekStart(refDate)-first)/(7*864e5))+1; return (km(s.dist)/n).toFixed(1); }],["זמן ריצה",s=>fmtDur(s.dur)],["קצב ממוצע",s=>fmtPace(s.pace)],["ריצה ארוכה",s=>s.longest?km(s.longest.distance).toFixed(1)+' ק"מ':"–"],["דופק ממוצע",s=>s.avgHr??"–"],["קדנס ממוצע",s=>s.cad??"–"],["טיפוס מצטבר",s=>s.elev+" מ׳"],["VO₂max",s=>s.vo2??"–"],["% זמן באזור 1–2",s=>{const t=s.zt.reduce((a,b)=>a+b,0)||1; return Math.round((s.zt[0]+s.zt[1]+s.zt[2])/t*100)+"%";}],["אימונים אחרים",s=>{const xs=visActs().filter(x=>x.runner===s.r&&x.cat!=="run"); return xs.length? xs.length+" · "+(xs.reduce((a,b)=>a+b.duration,0)/3600).toFixed(1)+" ש׳":"–";}],["שינה ממוצעת",s=>{const n=nightsOf(s.r); return n.length? fmtHM(n.reduce((a,b)=>a+b.total,0)/n.length):"–";}]];
   $("#runnersTable").innerHTML=`<table><thead><tr><th class="nosort"></th>${st.map(x=>`<th class="nosort"><span class="dot" style="background:${rColor(x.r)};margin-inline-end:6px"></span>${esc(x.r.name)}</th>`).join("")}</tr></thead><tbody style="cursor:default">${rows.map(row=>`<tr style="cursor:default"><td class="muted">${row[0]}</td>${st.map(x=>`<td class="num">${x.s?row[1](x.s):'<span class="muted">לא מחובר</span>'}</td>`).join("")}</tr>`).join("")}</tbody></table>`;
   const con=activeRunners().filter(r=>r.connected); const lg=con.map(r=>({name:r.name,shape:SHAPES[r.slot%4],color:rColor(r)}));
   legend("#lgCum",lg,"line"); legend("#lgLong", weeks.length>8? [] : lg);
@@ -854,7 +864,7 @@ function renderSleep(){
     if(!n.length) return `<div class="card runner-card" style="--rc:${c}"><div class="rc-top"><div class="avatar">${esc(r.name[0])}</div><div><div class="rc-name">${esc(r.name)}</div><div class="rc-status">אין נתוני שינה בטווח – צריך לישון עם השעון</div></div></div></div>`;
     const avg=k=>{const v=n.filter(x=>x[k]!=null); return v.length? v.reduce((a,b)=>a+b[k],0)/v.length : null;};
     const last=n[n.length-1], deepPct=Math.round(n.reduce((a,b)=>a+(b.deep||0),0)/n.reduce((a,b)=>a+b.total,0)*100);
-    return `<div class="card runner-card" style="--rc:${c}"><div class="rc-top"><div class="avatar">${esc(r.name[0])}</div><div><div class="rc-name">${esc(r.name)}</div><div class="rc-status">${n.length} לילות בטווח · אתמול בלילה ${fmtHM(last.total)}${last.score?` · ציון ${last.score}`:""}</div></div></div>
+    return `<div class="card runner-card" style="--rc:${c}"><div class="rc-top"><div class="avatar">${esc(r.name[0])}</div><div><div class="rc-name">${esc(r.name)}</div><div class="rc-status">לילה אחרון: <span class="num">${fmtHM(last.total)}</span>${last.score?` · ציון <span class="num">${last.score}</span>`:""}</div></div></div>
       <div class="tiles">
         <div class="tile"><div class="k">ממוצע שינה</div><div class="v"><span class="num">${fmtHM(avg("total"))}</span><small>שעות</small></div></div>
         <div class="tile"><div class="k">ציון ממוצע</div><div class="v"><span class="num">${avg("score")!=null?Math.round(avg("score")):"–"}</span></div></div>
@@ -862,8 +872,15 @@ function renderSleep(){
         <div class="tile"><div class="k">דופק במנוחה</div><div class="v"><span class="num">${avg("rhr")!=null?Math.round(avg("rhr")):"–"}</span></div></div>
       </div></div>`;
   }).join("");
-  const act=activeRunners().filter(r=>r.connected), lg=act.map(r=>({name:r.name,shape:SHAPES[r.slot%4],color:rColor(r)}));
-  legend("#lgSleepDur",lg,"line"); legend("#lgSleepScore",lg,"line"); legend("#lgRhr",lg,"line");
+  /* detailed sleep charts: only for the person who is logged in */
+  const mr=meRunner(), mine=$("#sleepMine"), lock=$("#sleepLock");
+  if(!mr || !mr.connected){ mine.style.display="none"; lock.style.display="block"; $("#sleepMineTitle").textContent="";
+    lock.innerHTML=`<h2>הגרפים המפורטים אישיים</h2><p class="desc">${mr?"הנתונים שלך יופיעו כאן אחרי שתחבר את הגרמין.":"בחר מי אתה כדי לראות את גרפי השינה שלך."}</p>${mr?"":'<button class="chip" id="sleepPick" aria-pressed="true">בחר משתמש</button>'}`;
+    const sp=$("#sleepPick"); if(sp) sp.addEventListener("click",openPicker); return; }
+  mine.style.display=""; lock.style.display="none";
+  $("#sleepMineTitle").textContent="השינה שלי – "+mr.name;
+  const act=[mr];
+  ["#lgSleepDur","#lgSleepScore","#lgRhr"].forEach(id=>$(id).innerHTML="");
   const many=n=>n>45;
   const span=(state.to-state.from)/864e5, smooth=span>50;
   const ser=(f)=>act.map(r=>{const n=nightsOf(r).filter(x=>f(x)!=null);
@@ -876,13 +893,13 @@ function renderSleep(){
   lineChart($("#chSleepDur"),durS,Object.assign({yFmt:v=>(+v).toFixed(1)+"h",markers:!many(npts)},tx));
   lineChart($("#chSleepScore"),ser(x=>x.score),Object.assign({yFmt:v=>Math.round(v),markers:!many(npts)},tx));
   lineChart($("#chRhr"),ser(x=>x.rhr),Object.assign({yFmt:v=>Math.round(v),markers:!many(npts)},tx));
-  if(!state.stageRunner || !con.some(r=>r.id===state.stageRunner)) state.stageRunner=(act[0]||con[0]||{}).id;
-  $("#stageRunner").innerHTML=con.map(r=>`<button class="chip" data-id="${r.id}" aria-pressed="${state.stageRunner===r.id}"><span class="dot" style="background:${rColor(r)}"></span>${esc(r.name)}</button>`).join("");
+  state.stageRunner=mr.id;
+  $("#stageRunner").innerHTML=[].map(r=>`<button class="chip" data-id="${r.id}" aria-pressed="${state.stageRunner===r.id}"><span class="dot" style="background:${rColor(r)}"></span>${esc(r.name)}</button>`).join("");
   document.querySelectorAll("#stageRunner .chip").forEach(b=>b.addEventListener("click",()=>{ state.stageRunner=b.dataset.id; renderSleep(); }));
   const keys=[{k:"deep",name:"עמוקה",color:"#1757ac"},{k:"light",name:"קלה",color:"#6aabf1"},{k:"rem",name:"חלומות (REM)",color:"#9887ef"},{k:"awake",name:"ערות",color:"#f18a59"}];
   $("#lgStages").innerHTML=keys.map(k=>`<span><i class="sw" style="background:${k.color}"></i>${k.name}</span>`).join("");
   const sr=runners.find(r=>r.id===state.stageRunner);
-  stackedBars($("#chStages"), sr? nightsOf(sr):[], keys, {});
+  stackedBars($("#chStages"), sr? nightsOf(sr).slice(-30):[], keys, {});
 }
 
 /* ---------- GOALS & LOAD ---------- */
@@ -898,10 +915,11 @@ function goalFor(r){
 function loadOf(r){
   const now=dayEnd(refDate), d7=new Date(now); d7.setDate(d7.getDate()-7); const d35=new Date(now); d35.setDate(d35.getDate()-35);
   const acute=kmIn(r,d7,now), chronic=kmIn(r,d35,d7)/4;
-  if(chronic<3) return null;
+  const firstRun=allRuns.filter(x=>x.runner===r).reduce((a,b)=>!a||b.date<a?b.date:a,null);
+  if(chronic<3 || !firstRun || firstRun>d35) return null;   /* need 5 full weeks of history */
   const ratio=acute/chronic;
-  const st = ratio>1.5? ["critical","⛔","עלייה חדה מדי – סיכון לפציעה"] : ratio>1.3? ["warning","⚠️","עלייה מהירה – כדאי להאט"] : ratio<0.8? ["neutral","💤","שבוע קל מהרגיל"] : ["good","✅","עומס מאוזן"];
-  return {ratio,acute,chronic,cls:st[0],icon:st[1],label:st[2]};
+  const st = ratio>1.5? ["critical","⛔","עלייה חדה – סיכון לפציעה","גבוה"] : ratio>1.3? ["warning","⚠️","עלייה מהירה","עולה"] : ratio<0.8? ["neutral","💤","שבוע קל","נמוך"] : ["good","✅","מאוזן","מאוזן"];
+  return {ratio,acute,chronic,cls:st[0],icon:st[1],label:st[2],short:st[3]};
 }
 const stColor=c=>({critical:"var(--critical)",warning:"var(--warning)",good:"var(--good)",neutral:"var(--text-tertiary)"}[c]);
 const statusHtml=L=>L?`<span class="status" style="border-color:${stColor(L.cls)};color:var(--text-primary)">${L.icon} ${L.label} <span class="muted num">(${L.ratio.toFixed(2)})</span></span>`:'<span class="muted" style="font-size:12.5px">צריך עוד כמה שבועות של נתונים</span>';
@@ -965,13 +983,13 @@ function renderHome(){
   const nights=(r.sleep||[]).filter(n=>n.total).slice(-7), sAvg=nights.length? nights.reduce((a,b)=>a+b.total,0)/nights.length : null;
   const others=runners.filter(o=>o.connected), rank=others.map(o=>({o,k:last7(o,0)})).sort((a,b)=>b.k-a.k).findIndex(x=>x.o===r)+1;
   box.innerHTML=`
-  <div class="card runner-card" style="--rc:${c};margin-bottom:16px"><div class="hero">
-    <div><div class="rc-top" style="margin:0 0 8px"><div class="avatar" style="width:44px;height:44px;font-size:18px">${esc(r.name[0])}</div><div><div class="rc-name" style="font-size:20px">היי ${esc(r.name)} 👋</div><div class="rc-status">${others.length>1?`מקום ${rank} מתוך ${others.length} ב-7 הימים האחרונים`:"השבוע שלך"}</div></div></div>
-      ${rc?`<div class="lab">${esc(rc.name)}</div><div class="big num">${rc.days>0?rc.days:0} <span style="font-size:14px;font-weight:500" class="muted">ימים (${rc.weeks} שבועות)</span></div>`:`<div class="lab">ספירה לאחור למרוץ</div><div class="muted" style="font-size:12.5px">עוד לא נקבע תאריך מרוץ</div>`}</div>
-    <div><div class="lab">ק"מ ב-7 הימים האחרונים</div><div class="big num">${wk.toFixed(1)}</div><div class="muted" style="font-size:12px;margin-top:6px">7 הימים שלפני: <span class="num">${wkPrev.toFixed(1)}</span> ק"מ · <span class="num">${dWk>=0?"▲":"▼"} ${Math.abs(dWk).toFixed(1)}</span></div></div>
-    <div><div class="lab">עומס אימונים</div>${statusHtml(L)}${L?`<div class="muted" style="font-size:12px;margin-top:6px">7 ימים אחרונים: <span class="num">${L.acute.toFixed(1)}</span> ק"מ · ממוצע שבועי קודם: <span class="num">${L.chronic.toFixed(1)}</span></div>`:""}</div>
-    <div><div class="lab">שינה (7 לילות אחרונים)</div><div class="big num">${sAvg?fmtHM(sAvg):"–"}</div><div class="muted" style="font-size:12px">${sAvg?"שעות בממוצע":"אין נתוני שינה"}</div></div>
-  </div></div>
+  <div class="kpis">
+    <div class="kpi"><div class="kl">ימים לברלין</div><div class="kv num">${rc?Math.max(0,rc.days):"–"}</div><div class="ks">${rc?`${fmtDateShort(rc.date)}.${rc.date.getFullYear()}`:""}</div></div>
+    <div class="kpi"><div class="kl">ק"מ ב-7 ימים</div><div class="kv num">${wk.toFixed(1)}</div><div class="ks"><span class="${dWk>=0?"up":"down"}">${dWk>=0?"▲":"▼"} <span class="num">${Math.abs(dWk).toFixed(1)}</span></span> משבוע קודם</div></div>
+    <div class="kpi"><div class="kl">עומס</div><div class="kv" style="font-size:22px">${L?`${L.icon} ${L.short}`:"–"}</div><div class="ks">${L?`פי <span class="num">${L.ratio.toFixed(1)}</span> מהממוצע`:"עוד אין מספיק נתונים"}</div></div>
+    <div class="kpi"><div class="kl">שינה</div><div class="kv num">${sAvg?fmtHM(sAvg):"–"}</div><div class="ks">ממוצע 7 לילות</div></div>
+    <div class="kpi"><div class="kl">דירוג</div><div class="kv num">${others.length>1?rank+"/"+others.length:"–"}</div><div class="ks">ק"מ ב-7 ימים</div></div>
+  </div>
   <div class="grid g2">
     <div class="card"><div class="card-head"><div><h2>הנתונים שלי בטווח</h2><p class="desc">${rangeLabel()}</p></div></div>
       <div class="tiles" style="grid-template-columns:repeat(3,1fr)">
@@ -1008,10 +1026,22 @@ function renderHome(){
   $("#homeVs").innerHTML=vs.map(v=>`<div class="zrow" style="grid-template-columns:70px 1fr 60px;${v.o===r?"font-weight:700":""}"><span>${esc(v.o.name)}${v.o===r?" (אני)":""}</span><div class="zbar" style="height:14px"><i style="width:${v.k/mx*100}%;background:${rColor(v.o)};opacity:${v.o===r?1:.55}"></i></div><span class="num">${v.k.toFixed(1)}</span></div>`).join("");
 }
 
+/* numbers inside right-to-left table cells: isolate each number so "172 / 198" and "11.0 ק\"מ" read correctly */
+function fixBidi(root){
+  root.querySelectorAll("td.num:not([data-b])").forEach(td=>{ td.dataset.b=1;
+    const walk=document.createTreeWalker(td,NodeFilter.SHOW_TEXT), nodes=[]; while(walk.nextNode()) nodes.push(walk.currentNode);
+    nodes.forEach(n=>{ if(n.parentElement.closest("span.num")) return; const t=n.nodeValue; if(!/\d/.test(t)) return;
+      const frag=document.createDocumentFragment(); let last=0; const re=/[+−]?\d[\d:.,]*(\s*\/\s*\d[\d:.,]*)?%?/g; let m;
+      while((m=re.exec(t))){ if(m.index>last) frag.appendChild(document.createTextNode(t.slice(last,m.index))); const sp=document.createElement("span"); sp.className="num"; sp.textContent=m[0]; frag.appendChild(sp); last=m.index+m[0].length; }
+      if(last<t.length) frag.appendChild(document.createTextNode(t.slice(last))); n.replaceWith(frag); }); });
+}
+
+let bidiRaf=0; new MutationObserver(()=>{ cancelAnimationFrame(bidiRaf); bidiRaf=requestAnimationFrame(()=>fixBidi(document.querySelector("main"))); }).observe(document.querySelector("main"),{childList:true,subtree:true});
+
 /* ---------- render ---------- */
 function renderAll(){
   renderChips(); renderMeBtn();
-  const vv=document.querySelector(".view.active").id; document.querySelectorAll("#runnerChips, #runnersLabel").forEach(e=>e.style.display=(vv==="view-home")?"none":"");
+  const vv=document.querySelector(".view.active").id; document.querySelectorAll("#runnerChips, #runnersLabel").forEach(e=>e.style.display=(vv==="view-home"||vv==="view-sleep")?"none":"");
   const v=document.querySelector(".view.active").id;
   if(v==="view-home") renderHome();
   if(v==="view-overview"){ renderOverview(); leaderboard(); const rc=raceInfo(); $("#raceBanner").style.display=rc?"flex":"none"; if(rc) $("#raceBanner").innerHTML=`<span style="font-size:26px">🏁</span><div><div style="font-weight:700;font-size:16px">${esc(rc.name)} · ${fmtDateShort(rc.date)}.${rc.date.getFullYear()}</div><div class="muted">עוד <b class="num" style="color:var(--text-primary)">${Math.max(0,rc.days)}</b> ימים · ${rc.weeks} שבועות</div></div>`;
