@@ -21,9 +21,6 @@ jobs:
   update:
     runs-on: ubuntu-latest
     timeout-minutes: 90
-    environment:
-      name: github-pages
-      url: ${{ steps.deploy.outputs.page_url }}
     steps:
       - uses: actions/checkout@v4
 
@@ -41,7 +38,7 @@ jobs:
         uses: actions/cache/restore@v4
         with:
           path: cache.enc
-          key: garmin-cache-${{ github.run_id }}
+          key: garmin-cache-${{ github.run_id }}-${{ github.run_attempt }}
           restore-keys: garmin-cache-
 
       - name: Decrypt cache
@@ -72,7 +69,7 @@ jobs:
         uses: actions/cache/save@v4
         with:
           path: cache.enc
-          key: garmin-cache-${{ github.run_id }}
+          key: garmin-cache-${{ github.run_id }}-${{ github.run_attempt }}
 
       - name: Build page
         run: python3 build.py
@@ -92,12 +89,10 @@ jobs:
             --template-color-secondary "#0f1218"
           rm -f data.js cache.enc
 
-      - uses: actions/upload-pages-artifact@v3
+      - uses: actions/upload-pages-artifact@v4
         with:
           path: site
-
-      - id: deploy
-        uses: actions/deploy-pages@v4
+          name: pages-${{ github.run_attempt }}
 
       - name: Keep the schedule alive
         run: |
@@ -107,3 +102,15 @@ jobs:
           git add last-update.txt
           git commit -m "Dashboard updated" || true
           git push || true
+
+  deploy:
+    needs: update
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - id: deploy
+        uses: actions/deploy-pages@v4
+        with:
+          artifact_name: pages-${{ github.run_attempt }}
