@@ -1,0 +1,69 @@
+name: Dashboard action
+
+# Started by the small Cloudflare server when someone uses the website
+# (send a workout to the watch, add/remove a race, or "refresh now").
+on:
+  workflow_dispatch:
+    inputs:
+      action:
+        description: "workout | race | refresh"
+        required: true
+      runner:
+        description: "runner id"
+        required: false
+        default: ""
+      payload:
+        description: "base64 JSON"
+        required: false
+        default: ""
+
+permissions:
+  contents: write
+  actions: write
+
+concurrency:
+  group: dashboard-action
+  cancel-in-progress: false
+
+jobs:
+  act:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: astral-sh/setup-uv@v6
+
+      - name: Restore Garmin tokens from secrets
+        if: inputs.action == 'workout'
+        env:
+          GARMIN_TOKENS_OMER: ${{ secrets.GARMIN_TOKENS_OMER }}
+          GARMIN_TOKENS_SHAI: ${{ secrets.GARMIN_TOKENS_SHAI }}
+          GARMIN_TOKENS_ASIDO: ${{ secrets.GARMIN_TOKENS_ASIDO }}
+          GARMIN_TOKENS_ASAF: ${{ secrets.GARMIN_TOKENS_ASAF }}
+        run: python3 restore_tokens.py
+
+      - name: Send workout to Garmin
+        if: inputs.action == 'workout'
+        env:
+          RUNNER: ${{ inputs.runner }}
+          PAYLOAD: ${{ inputs.payload }}
+        run: uv run --python 3.12 --with https://github.com/Taxuspt/garmin_mcp/archive/a2ca5fcac34524b83814fe2fcf3d479f8a75983f.zip push_workout.py
+
+      - name: Update races
+        if: inputs.action == 'race'
+        env:
+          RUNNER: ${{ inputs.runner }}
+          PAYLOAD: ${{ inputs.payload }}
+        run: |
+          python3 edit_races.py
+          git config user.name "dashboard-bot"
+          git config user.email "dashboard-bot@users.noreply.github.com"
+          git add races.json
+          git commit -m "Races updated (${RUNNER})" || true
+          git pull --rebase && git push
+
+      - name: Rebuild the dashboard
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow run update.yml --ref main

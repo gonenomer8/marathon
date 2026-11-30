@@ -8,5 +8,8 @@ tag = '<script src="data.js"></script>'
 assert tag in html, "data.js script tag not found in index.html"
 out = here / "dist"
 out.mkdir(exist_ok=True)
-(out / "index.html").write_text(html.replace(tag, "<script>\n" + data + "\n</script>"), encoding="utf-8")
+import json, os
+api = os.environ.get("API_URL", "").strip()
+cfg = "window.API_URL = " + json.dumps(api) + ";\n"
+(out / "index.html").write_text(html.replace(tag, "<script>\n" + cfg + data + "\n</script>"), encoding="utf-8")
 print("dist/index.html built")

@@ -208,6 +208,8 @@ tbody tr.sel td{background:var(--accent-soft)}
 .wk.today{outline:2px solid var(--accent-2)}
 .map{height:260px;border-radius:16px;overflow:hidden;background:var(--surface-2);z-index:0}
 .leaflet-container{font-family:inherit;background:var(--surface-2)}
+.leaflet-bar a{width:36px!important;height:36px!important;line-height:36px!important;font-size:20px!important;background:var(--surface-1)!important;color:var(--text-primary)!important;border-color:var(--border)!important}
+.leaflet-control.map-fit{display:grid!important;place-items:center;width:38px;height:38px;font-size:20px;text-decoration:none;border-radius:8px;background:var(--surface-1);color:var(--text-primary);border:2px solid rgba(0,0,0,.2);background-clip:padding-box;margin-top:8px!important}
 .tiles-dark{filter:invert(1) hue-rotate(180deg) brightness(.9) contrast(.9)}
 .maprow{display:flex;gap:18px;margin-top:12px;flex-wrap:wrap}
 .maprow div{font-size:12px;color:var(--text-secondary)} .maprow b{display:block;font-size:17px;color:var(--text-primary)}
@@ -250,6 +252,39 @@ tbody tr.sel td{background:var(--accent-soft)}
 .tour button{all:unset;cursor:pointer;font-weight:700;padding:6px 12px;border-radius:999px;background:var(--ink-text);color:var(--ink)}
 .tour .skip{background:transparent;color:inherit;opacity:.7;font-weight:500}
 .tour-hl{position:relative;z-index:205;box-shadow:0 0 0 4px var(--accent),0 0 0 9999px rgba(10,12,16,.45)!important;border-radius:18px}
+
+/* sheets, forms, toasts */
+.sheet-wrap{position:fixed;inset:0;z-index:300;background:rgba(10,12,16,.45);display:flex;align-items:flex-end;justify-content:center;opacity:0;transition:opacity .18s}
+.sheet-wrap.in{opacity:1}
+.sheet{position:relative;background:var(--surface-1);width:100%;max-width:520px;max-height:90vh;overflow:auto;border-radius:24px 24px 0 0;padding:18px 18px calc(22px + env(safe-area-inset-bottom));box-shadow:0 -10px 40px rgba(0,0,0,.2);transform:translateY(30px);transition:transform .2s}
+.sheet-wrap.in .sheet{transform:none}
+@media (min-width:761px){.sheet-wrap{align-items:center}.sheet{border-radius:24px}}
+.sheet h3{margin:4px 0 4px;font-size:18px}
+.grab{width:42px;height:5px;border-radius:3px;background:var(--surface-3);margin:0 auto 10px}
+.sheet-x{all:unset;cursor:pointer;position:absolute;top:14px;left:16px;width:32px;height:32px;border-radius:50%;display:grid;place-items:center;background:var(--surface-2);color:var(--text-secondary)}
+.frow{display:flex;flex-direction:column;gap:6px;margin:10px 0}
+.frow label{font-size:12.5px;color:var(--text-secondary);font-weight:600}
+.finp{background:var(--surface-2);border:1px solid var(--border);color:var(--text-primary);border-radius:12px;padding:12px;font:inherit;font-size:16px;width:100%;box-sizing:border-box}
+.pace,.pair{display:flex;gap:8px;align-items:center}
+.pace .finp{text-align:center}
+.btn-main,.btn-sec{all:unset;cursor:pointer;display:block;text-align:center;box-sizing:border-box;width:100%;padding:14px;border-radius:14px;font-weight:700;font-size:15px;margin-top:12px}
+.btn-main{background:var(--ink);color:var(--ink-text)}
+.btn-main[disabled]{opacity:.6;cursor:default}
+.btn-sec{background:var(--surface-2);color:var(--text-primary)}
+.wsum{margin-top:12px;padding:12px;border-radius:12px;background:var(--accent-soft);font-size:13.5px;line-height:1.6}
+.rlist{display:flex;flex-direction:column;gap:8px;margin-top:10px}
+.ritem{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 12px;border-radius:14px;background:var(--surface-2)}
+.rdel{all:unset;cursor:pointer;padding:8px 10px;border-radius:10px;font-size:13px}
+.rdel.armed{background:var(--critical);color:#fff;font-weight:700}
+.daymenu .btn-main:first-child{margin-top:16px}
+.cal .day.tap{cursor:pointer}
+.cal .day.tap:hover{background:var(--surface-3)}
+.toast{position:fixed;left:50%;bottom:24px;transform:translate(-50%,20px);opacity:0;z-index:400;background:var(--ink);color:var(--ink-text);padding:12px 18px;border-radius:14px;font-size:14px;font-weight:600;max-width:90vw;box-shadow:0 12px 30px rgba(0,0,0,.25);transition:all .25s;text-align:center}
+.toast.in{opacity:1;transform:translate(-50%,0)}
+.toast.err{background:var(--critical);color:#fff}
+#refreshBtn.spin{animation:spin 1s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+@media (max-width:760px){.toast{bottom:calc(86px + env(safe-area-inset-bottom))}}
 
 /* ---------- phone ---------- */
 @media (max-width:760px){
@@ -297,6 +332,7 @@ tbody tr.sel td{background:var(--accent-soft)}
     <div class="brand"><div class="logo">42</div><div><h1>לוח האימונים</h1><div class="sub" id="genInfo"></div></div></div>
     <div class="hspace"></div>
     <button class="pill" id="rangeBtn" aria-haspopup="true"></button>
+    <button class="iconbtn" id="refreshBtn" title="עדכן עכשיו מגרמין" aria-label="עדכן עכשיו">🔄</button>
     <button class="pill" id="meBtn" title="החלף משתמש"></button>
     <button class="iconbtn" id="themeBtn" title="מצב בהיר/כהה" aria-label="מצב בהיר/כהה">🌓</button>
   </div>
@@ -860,7 +896,7 @@ function renderDetail(){
   box.innerHTML=`<div class="detail-head"><span class="dot" style="background:${c};width:14px;height:14px"></span><h2>${esc(r.name)} · ${fmtDate(run.date)} · ${run.date.toTimeString().slice(0,5)}</h2><span class="tag">${run.kind}</span>
       ${run.hrFlags.length?`<span class="warn">⚠️ קפיצת דופק חדה בלי שינוי בקצב (ק"מ ${run.hrFlags.map(i=>i+1).join(", ")}) – ייתכן שזו שגיאת חיישן של השעון</span>`:""}</div>
     <div class="stat-row">
-      ${[["מרחק",fmtKm(run.distance),'ק"מ'],["זמן",fmtDur(run.duration),""],["קצב ממוצע",fmtPace(run.pace),'לק"מ'],["דופק ממוצע / מקס׳",(run.avgHr??"–")+" / "+(run.maxHr??"–"),""],["קדנס",run.cadence?Math.round(run.cadence):"–","צעדים/דק׳"],["הספק",run.power||"–","וואט"],["טיפוס",run.elevGain??"–","מ׳"],["קלוריות",run.calories??"–",""]]
+      ${[["מרחק",fmtKm(run.distance),'ק"מ'],["זמן",fmtDur(run.duration),""],["קצב ממוצע",fmtPace(run.pace),'לק"מ'],["דופק ממוצע / מקס׳",(run.avgHr??"–")+" / "+(run.maxHr??"–"),""],["צעדים לדקה",run.cadence?Math.round(run.cadence):"–",""],["הספק",run.power||"–","וואט"],["טיפוס",run.elevGain??"–","מ׳"],["קלוריות",run.calories??"–",""]]
         .map(t=>`<div class="tile"><div class="k">${t[0]}</div><div class="v"><span class="num">${t[1]}</span><small>${t[2]}</small></div></div>`).join("")}
     </div>
     <div class="grid g2">
@@ -873,7 +909,7 @@ function renderDetail(){
         <div class="zones">${Z.zt.map((v,i)=>v?`<div style="flex:${v};background:${Z.cols[i]}"></div>`:"").join("")}</div>
         ${Z.zt.map((v,i)=>i===0&&!v?"":`<div class="zrow"><span class="muted">${Z.names[i].split(" · ")[0]}</span><div class="zbar"><i style="width:${(v/Z.tot*100).toFixed(1)}%;background:${Z.cols[i]}"></i></div><span class="num">${fmtDur(v)} · ${Math.round(v/Z.tot*100)}%</span></div>`).join("")}`}
       </div>
-      <div><h2 style="font-size:14px;margin:0 0 6px">פיצולים</h2><div class="tablewrap"><table><thead><tr><th class="nosort">#</th><th class="nosort">מרחק</th><th class="nosort">זמן</th><th class="nosort">קצב</th><th class="nosort">דופק</th><th class="nosort">קדנס</th><th class="nosort">טיפוס</th></tr></thead><tbody style="cursor:default">
+      <div><h2 style="font-size:14px;margin:0 0 6px">פיצולים</h2><div class="tablewrap"><table><thead><tr><th class="nosort">#</th><th class="nosort">מרחק</th><th class="nosort">זמן</th><th class="nosort">קצב</th><th class="nosort">דופק</th><th class="nosort">צעדים לדקה</th><th class="nosort">טיפוס</th></tr></thead><tbody style="cursor:default">
         ${run.laps.map((l,i)=>`<tr style="cursor:default"><td>${i+1}${run.hrFlags.includes(i)?" ⚠️":""}</td><td class="num">${(l.dist/1000).toFixed(2)}</td><td class="num">${fmtDur(l.dur)}</td><td class="num"><b>${fmtPace(pace(l.dur,l.dist))}</b></td><td class="num">${l.hr}</td><td class="num">${Math.round(l.cad)}</td><td class="num">${l.elev}</td></tr>`).join("")}
       </tbody></table></div></div>
     </div>`;
@@ -891,7 +927,7 @@ function renderDetail(){
     if(run.laps.length<=16 && w>22) el("text",{x:bx+bw/2,y:H-m.b+16,"text-anchor":"middle"},svg).textContent=i+1;
     if(p.pace===best) el("text",{x:bx+bw/2,y:top-6,"text-anchor":"middle",class:"lbl"},svg).textContent=fmtPace(p.pace);
     const h=el("rect",{x:x0,y:m.t,width:w,height:ih,class:"hit"},svg);
-    h.addEventListener("mousemove",e=>showTip(e,'הקפה '+(i+1)+' · '+(p.dist/1000).toFixed(2)+' ק"מ',[["קצב",fmtPace(p.pace),c],["זמן",fmtDur(p.l.dur)],["דופק",String(p.hr)],["קדנס",String(Math.round(p.l.cad))]]));
+    h.addEventListener("mousemove",e=>showTip(e,'הקפה '+(i+1)+' · '+(p.dist/1000).toFixed(2)+' ק"מ',[["קצב",fmtPace(p.pace),c],["זמן",fmtDur(p.l.dur)],["דופק",String(p.hr)],["צעדים לדקה",String(Math.round(p.l.cad))]]));
     h.addEventListener("mouseleave",hideTip);
   });
   el("line",{x1:m.l,x2:W-m.r,y1:m.t+ih,y2:m.t+ih,class:"axisl"},svg);
@@ -923,7 +959,7 @@ function renderCmpRuns(){
   lineChart($("#chCmpHr"),S.map(s=>({name:s.name,color:s.color,points:s.pts.map(p=>({x:p.x,y:p.hr,flag:s.run.hrFlags.includes(p.i)}))})),{yFmt:v=>Math.round(v),xmin:0,xFmt:v=>v,xFmtLong:v=>'ק"מ '+v,nearestPerSeries:true,empty:"בחר ריצות מהרשימה"});
   const rows=[["מרחק",r=>fmtKm(r.distance)+' ק"מ'],["זמן",r=>fmtDur(r.duration)],["קצב ממוצע",r=>fmtPace(r.pace)],["הקילומטר המהיר",r=>fmtPace(Math.min(...r.laps.filter(l=>l.dist>=400).map(l=>pace(l.dur,l.dist))))],
     ["חצי שני מול ראשון",r=>{const h=r.laps.length/2|0; if(h<1) return "–"; const a=r.laps.slice(0,h), b=r.laps.slice(h); const pa=pace(a.reduce((x,y)=>x+y.dur,0),a.reduce((x,y)=>x+y.dist,0)), pb=pace(b.reduce((x,y)=>x+y.dur,0),b.reduce((x,y)=>x+y.dist,0)); const d=Math.round(pb-pa); return (d<0?"מהיר ב-":"איטי ב-")+Math.abs(d)+" שניות לק\"מ";}],
-    ["דופק ממוצע / מקס׳",r=>(r.avgHr??"–")+" / "+(r.maxHr??"–")],["קדנס",r=>r.cadence?Math.round(r.cadence):"–"],["הספק",r=>r.power?r.power+" וואט":"–"],["טיפוס",r=>(r.elevGain??"–")+" מ׳"],["קלוריות",r=>r.calories??"–"]];
+    ["דופק ממוצע / מקס׳",r=>(r.avgHr??"–")+" / "+(r.maxHr??"–")],["צעדים לדקה",r=>r.cadence?Math.round(r.cadence):"–"],["הספק",r=>r.power?r.power+" וואט":"–"],["טיפוס",r=>(r.elevGain??"–")+" מ׳"],["קלוריות",r=>r.calories??"–"]];
   $("#cmpTable").innerHTML = S.length? `<table><thead><tr><th class="nosort"></th>${S.map(s=>`<th class="nosort"><span class="dot" style="background:${s.color};margin-inline-end:6px"></span>${esc(s.name)}</th>`).join("")}</tr></thead><tbody style="cursor:default">${rows.map(r=>`<tr style="cursor:default"><td class="muted">${r[0]}</td>${S.map(s=>`<td class="num">${r[1](s.run)}</td>`).join("")}</tr>`).join("")}</tbody></table>` : '<p class="muted">בחר ריצות מהרשימה</p>';
 }
 
@@ -932,7 +968,7 @@ function renderCmpRunners(){
   const act=runners.filter(r=>r.connected && state.active.has(r.id)); const weeks=weeksList();
   $("#cmpRangeDesc").textContent = fmtRange();
   const st=act.map(r=>({r,s:r.connected?stats(r):null}));
-  const rows=[["ריצות",s=>s.n],["סה\"כ ק\"מ",s=>km(s.dist).toFixed(1)],["ממוצע ק\"מ לשבוע",s=>{ if(!s.n) return "–"; const first=weekStart(new Date(Math.min(...s.runs.map(x=>+x.date)))); const n=Math.round((weekStart(refDate)-first)/(7*864e5))+1; return (km(s.dist)/n).toFixed(1); }],["זמן ריצה",s=>fmtDur(s.dur)],["קצב ממוצע",s=>fmtPace(s.pace)],["ריצה ארוכה",s=>s.longest?km(s.longest.distance).toFixed(1)+' ק"מ':"–"],["דופק ממוצע",s=>s.avgHr??"–"],["קדנס ממוצע",s=>s.cad??"–"],["טיפוס מצטבר",s=>s.elev+" מ׳"],["VO₂max",s=>s.vo2??"–"],["% זמן באזור 1–2",s=>{const t=s.zt.reduce((a,b)=>a+b,0)||1; return Math.round((s.zt[0]+s.zt[1]+s.zt[2])/t*100)+"%";}],["אימונים אחרים",s=>{const xs=visActs().filter(x=>x.runner===s.r&&x.cat!=="run"); return xs.length? xs.length+" · "+(xs.reduce((a,b)=>a+b.duration,0)/3600).toFixed(1)+" ש׳":"–";}],["שינה ממוצעת",s=>{const n=nightsOf(s.r); return n.length? fmtHM(n.reduce((a,b)=>a+b.total,0)/n.length):"–";}]];
+  const rows=[["ריצות",s=>s.n],["סה\"כ ק\"מ",s=>km(s.dist).toFixed(1)],["ממוצע ק\"מ לשבוע",s=>{ if(!s.n) return "–"; const first=weekStart(new Date(Math.min(...s.runs.map(x=>+x.date)))); const n=Math.round((weekStart(refDate)-first)/(7*864e5))+1; return (km(s.dist)/n).toFixed(1); }],["זמן ריצה",s=>fmtDur(s.dur)],["קצב ממוצע",s=>fmtPace(s.pace)],["ריצה ארוכה",s=>s.longest?km(s.longest.distance).toFixed(1)+' ק"מ':"–"],["דופק ממוצע",s=>s.avgHr??"–"],["צעדים לדקה (ממוצע)",s=>s.cad??"–"],["טיפוס מצטבר",s=>s.elev+" מ׳"],["VO₂max",s=>s.vo2??"–"],["% זמן באזור 1–2",s=>{const t=s.zt.reduce((a,b)=>a+b,0)||1; return Math.round((s.zt[0]+s.zt[1]+s.zt[2])/t*100)+"%";}],["אימונים אחרים",s=>{const xs=visActs().filter(x=>x.runner===s.r&&x.cat!=="run"); return xs.length? xs.length+" · "+(xs.reduce((a,b)=>a+b.duration,0)/3600).toFixed(1)+" ש׳":"–";}],["שינה ממוצעת",s=>{const n=nightsOf(s.r); return n.length? fmtHM(n.reduce((a,b)=>a+b.total,0)/n.length):"–";}]];
   $("#runnersTable").innerHTML=`<table><thead><tr><th class="nosort"></th>${st.map(x=>`<th class="nosort"><span class="dot" style="background:${rColor(x.r)};margin-inline-end:6px"></span>${esc(x.r.name)}</th>`).join("")}</tr></thead><tbody style="cursor:default">${rows.map(row=>`<tr style="cursor:default"><td class="muted">${row[0]}</td>${st.map(x=>`<td class="num">${x.s?row[1](x.s):'<span class="muted">לא מחובר</span>'}</td>`).join("")}</tr>`).join("")}</tbody></table>`;
   const con=activeRunners().filter(r=>r.connected); const lg=con.map(r=>({name:r.name,shape:SHAPES[r.slot%4],color:rColor(r)}));
   legend("#lgCum",lg,"line"); legend("#lgLong", weeks.length>8? [] : lg);
@@ -1040,7 +1076,10 @@ function loadOf(r){
 }
 const stColor=c=>({critical:"var(--critical)",warning:"var(--warning)",good:"var(--good)",neutral:"var(--text-tertiary)"}[c]);
 const statusHtml=L=>L?`<span class="status" style="border-color:${stColor(L.cls)};color:var(--text-primary)">${L.icon} ${L.label} <span class="muted num">(${L.ratio.toFixed(2)})</span></span>`:'<span class="muted" style="font-size:12.5px">צריך עוד כמה שבועות של נתונים</span>';
-function racesOf(r){ return ((D.races||{})[r.id]||[]).map(x=>Object.assign({},x,{d:parseD(x.date+" 07:00")})).sort((a,b)=>a.d-b.d); }
+function racesOf(r){ const P=(typeof pending!=="undefined")?pending:{races:[],removed:[]};
+  const base=((D.races||{})[r.id]||[]).filter(x=>!P.removed.some(p=>p.runner===r.id&&p.name===x.name&&p.date===x.date));
+  const add=P.races.filter(p=>p.runner===r.id).map(p=>({name:p.name,date:p.date,km:p.km,pending:true}));
+  return base.concat(add).map(x=>Object.assign({},x,{d:parseD(x.date+" 07:00")})).sort((a,b)=>a.d-b.d); }
 function raceInfo(r){ if(!r) return null; const nx=racesOf(r).find(x=>x.d>=dayStart(new Date())); if(!nx) return null; const days=Math.ceil((nx.d-dayStart(new Date()))/864e5); return {name:nx.name||"המרוץ",date:nx.d,days,weeks:Math.floor(days/7)}; }
 
 /* ---------- CALENDAR ---------- */
@@ -1056,14 +1095,15 @@ function renderCalendar(box, list, key){
     if(i>=35 && d.getMonth()!==m0.getMonth()) break;
     const ev=allActs.filter(x=>list.includes(x.runner) && isoDay(x.date)===isoDay(d));
     const races=[]; list.forEach(r=>racesOf(r).forEach(x=>{ if(isoDay(x.d)===isoDay(d)) races.push({r,x}); }));
-    const plans=[]; list.forEach(r=>(r.planned||[]).forEach(p=>{ if(p.date===isoDay(d) && !ev.some(e=>e.runner===r)) plans.push({r,p}); }));
+    const plans=[]; list.forEach(r=>plannedOf(r).forEach(p=>{ if(p.date===isoDay(d) && !ev.some(e=>e.runner===r)) plans.push({r,p}); }));
     const show=ev.slice(0,3);
-    cells+=`<div class="day${d.getMonth()!==m0.getMonth()?" out":""}${isoDay(d)===today?" today":""}"><span class="dnum num">${d.getDate()}</span>${show.map(x=>`<button class="ev" data-act="${x.id}" style="--ec:${multi?rColor(x.runner):"var(--surface-3)"}" title="${esc(x.runner.name)} · ${catName(x.cat)}">${catIcon(x.cat)} ${x.cat==="run"?km(x.distance).toFixed(1):Math.round(x.duration/60)+"′"}${multi?" "+esc(x.runner.name):""}</button>`).join("")}${ev.length>3?`<span class="more">+${ev.length-3}</span>`:""}${plans.slice(0,2).map(({r,p})=>`<span class="ev plan" style="--ec:${multi?rColor(r):"var(--accent)"}" title="מתוכנן: ${esc(p.title||"")}">🗓️ ${esc(p.title||"מתוכנן")}</span>`).join("")}${races.map(({r,x})=>`<span class="ev race" style="--ec:${multi?rColor(r):"var(--accent-2)"}" title="${esc(x.name)}">🏁 ${esc(x.name)}${multi?" "+esc(r.name):""}</span>`).join("")}</div>`;
+    cells+=`<div class="day${d.getMonth()!==m0.getMonth()?" out":""}${isoDay(d)===today?" today":""}${key==="me"?" tap":""}" data-day="${isoDay(d)}"><span class="dnum num">${d.getDate()}</span>${show.map(x=>`<button class="ev" data-act="${x.id}" style="--ec:${multi?rColor(x.runner):"var(--surface-3)"}" title="${esc(x.runner.name)} · ${catName(x.cat)}">${catIcon(x.cat)} ${x.cat==="run"?km(x.distance).toFixed(1):Math.round(x.duration/60)+"′"}${multi?" "+esc(x.runner.name):""}</button>`).join("")}${ev.length>3?`<span class="more">+${ev.length-3}</span>`:""}${plans.slice(0,2).map(({r,p})=>`<span class="ev plan" style="--ec:${multi?rColor(r):"var(--accent)"}" title="מתוכנן: ${esc(p.title||"")}">🗓️ ${esc(p.title||"מתוכנן")}</span>`).join("")}${races.map(({r,x})=>`<span class="ev race" style="--ec:${multi?rColor(r):"var(--accent-2)"}" title="${esc(x.name)}">🏁 ${esc(x.name)}${multi?" "+esc(r.name):""}</span>`).join("")}</div>`;
   }
   box.innerHTML=`<div class="cal-head"><button class="cal-nav" data-d="-1" aria-label="חודש קודם">›</button><b>${MONTHS[m0.getMonth()]} ${m0.getFullYear()}</b><button class="cal-nav" data-d="1" aria-label="חודש הבא">‹</button></div>
     <div class="cal">${dayNames.map(n=>`<div class="dn">${n}</div>`).join("")}${cells}</div>`;
   box.querySelectorAll(".cal-nav").forEach(b=>b.addEventListener("click",()=>{ const m=state.cal[key]; state.cal[key]=new Date(m.getFullYear(), m.getMonth()+(+b.dataset.d), 1); renderCalendar(box,list,key); }));
-  box.querySelectorAll(".ev").forEach(b=>b.addEventListener("click",()=>openRun(+b.dataset.act)));
+  box.querySelectorAll(".ev[data-act]").forEach(b=>b.addEventListener("click",e=>{ e.stopPropagation(); openRun(+b.dataset.act); }));
+  if(key==="me") box.querySelectorAll(".day.tap").forEach(c=>c.addEventListener("click",()=>openDayMenu(c.dataset.day)));
 }
 
 /* ---------- LEADERBOARD ---------- */
@@ -1120,11 +1160,11 @@ function renderHome(){
   const others=runners.filter(o=>o.connected), order=others.map(o=>({o,k:sumV(kmByCat(o,0))})).sort((a,b)=>b.k-a.k), rank=order.findIndex(x=>x.o===r)+1;
   /* this week: planned (from Garmin calendar) + done */
   const ws=weekStart(refDate), days=[...Array(7)].map((_,i)=>{const d=new Date(ws); d.setDate(d.getDate()+i); return d;});
-  const plan=(r.planned||[]).filter(p=>{const d=parseD(p.date+" 12:00"); return d>=ws && d<new Date(+ws+7*864e5);});
+  const plan=plannedOf(r).filter(p=>{const d=parseD(p.date+" 12:00"); return d>=ws && d<new Date(+ws+7*864e5);});
   const doneW=allActs.filter(x=>x.runner===r && x.date>=ws && x.date<new Date(+ws+7*864e5));
   const items=[];
   days.forEach(d=>{ const iso=isoDay(d), dn=doneW.filter(x=>isoDay(x.date)===iso), pl=plan.filter(p=>p.date===iso);
-    pl.forEach((p,i)=>items.push({d, title:p.title||"אימון מתוכנן", meta:"מתוכנן", done:!!dn[i], act:dn[i]}));
+    pl.forEach((p,i)=>items.push({d, title:p.title||"אימון מתוכנן", meta:p.pending?"נשלח לשעון…":"מתוכנן", done:!!dn[i], act:dn[i]}));
     dn.slice(pl.length).forEach(x=>items.push({d, title:x.cat==="run"?"ריצה "+x.kind:catName(x.cat), meta:x.cat==="run"?`${km(x.distance).toFixed(1)} ק"מ · ${fmtPace(x.pace)}`:fmtDur(x.duration), done:true, act:x})); });
   const nDone=items.filter(i=>i.done).length, nAll=items.length;
   const lastOut=allRuns.find(x=>x.runner===r && x.route && x.route.length>1);
@@ -1163,14 +1203,14 @@ function renderHome(){
         <div class="pr" style="grid-column:1/-1"><div class="k">השבוע הכי חזק</div><div class="v">${bestWeek?`<span class="num">${bestWeek.k.toFixed(1)}</span> <small class="muted" style="font-size:13px">ק"מ</small>`:"–"}</div><div class="d num">${bestWeek?"שבוע מ-"+fmtDateShort(bestWeek.w)+"."+bestWeek.w.getFullYear():""}</div></div>
       </div>
     </div>
-    <div class="card" data-key="h-week"><div class="card-head"><div><h2>האימונים שלי השבוע</h2><p class="desc num">${fmtDateShort(ws)}–${fmtDateShort(days[6])}</p></div></div>
+    <div class="card" data-key="h-week"><div class="card-head"><div><h2>האימונים שלי השבוע</h2><p class="desc num">${fmtDateShort(ws)}–${fmtDateShort(days[6])}</p></div><button class="chip" aria-pressed="true" id="hWeekAdd">＋ אימון</button></div>
       <div style="display:flex;gap:16px;align-items:center;margin-bottom:12px">${nAll?ringSvg(nDone/nAll,"var(--accent)"):""}<div><div style="font-size:26px;font-weight:800" class="num">${km(allRuns.filter(x=>x.runner===r&&x.date>=ws).reduce((a,b)=>a+b.distance,0)).toFixed(1)}<small class="muted" style="font-size:13px;font-weight:500"> ק"מ</small></div><div class="muted" style="font-size:12.5px">${nAll? `${nDone} מתוך ${nAll} בוצעו`:"אין אימונים השבוע"}</div></div></div>
       <div class="wk-list">${items.map(it=>`<div class="wk ${it.done?"done":"todo"}${isoDay(it.d)===isoDay(new Date())?" today":""}" ${it.act?`data-act="${it.act.id}" style="cursor:pointer"`:""}><div class="wd">${dayNames[it.d.getDay()]}<b class="num">${it.d.getDate()}</b></div><div><div class="wt">${esc(it.title)}</div><div class="wm">${esc(it.meta)}</div></div><div class="chk">${it.done?"✓":""}</div></div>`).join("")||'<p class="muted" style="margin:0">אימונים שתשבץ בגרמין יופיעו כאן</p>'}</div>
     </div>
     <div class="card" data-key="h-map"><div class="card-head"><div><h2>הריצה האחרונה בחוץ</h2><p class="desc">${lastOut?fmtDate(lastOut.date):""}</p></div></div>
       ${lastOut?`<div class="map" id="homeMap"></div><div class="maprow"><div>מרחק<b class="num">${fmtKm(lastOut.distance)}</b></div><div>זמן<b class="num">${fmtDur(lastOut.duration)}</b></div><div>קצב<b class="num">${fmtPace(lastOut.pace)}</b></div><div>דופק<b class="num">${lastOut.avgHr??"–"}</b></div></div>`:'<p class="muted">אין עדיין ריצה עם GPS</p>'}
     </div>
-    <div class="card span2" data-key="h-cal"><div class="card-head"><div><h2>לוח השנה שלי</h2><p class="desc">🏁 מרוץ · מקווקו = מתוכנן</p></div></div><div id="calMe"></div></div>
+    <div class="card span2" data-key="h-cal"><div class="card-head"><div><h2>לוח השנה שלי</h2><p class="desc">לחיצה על יום → בניית אימון או מרוץ · 🏁 מרוץ · מקווקו = מתוכנן</p></div><div class="chips"><button class="chip" aria-pressed="true" id="hAddW">＋ אימון</button><button class="chip" aria-pressed="false" id="hRaces">🏁 מרוצים</button></div></div><div id="calMe"></div></div>
     <div class="card" data-key="h-weekly"><div class="card-head"><div><h2>ק"מ בשבוע</h2><p class="desc">16 השבועות האחרונים</p></div></div><div class="chart" id="chHomeWeekly"></div></div>
     <div class="card" data-key="h-pace"><div class="card-head"><div><h2>הקצב שלי</h2><p class="desc">למעלה = מהיר יותר</p></div></div><div class="chart" id="chHomePace"></div></div>
     <div class="card span2" data-key="h-recent"><div class="card-head"><div><h2>אימונים אחרונים</h2></div></div><div class="recent" style="margin:0">${allActs.filter(x=>x.runner===r).slice(0,6).map(x=>`<button class="ract" data-act="${x.id}"><span class="ic">${catIcon(x.cat)}</span><span><b>${x.cat==="run"?esc(x.kind):catName(x.cat)}</b> <span class="muted">· ${fmtDate(x.date)}</span></span><span class="muted">${x.cat==="run"?`<span class="num">${fmtKm(x.distance)}</span> ק"מ · <span class="num">${fmtPace(x.pace)}</span>`:`<span class="num">${fmtDur(x.duration)}</span>`}</span></button>`).join("")}</div></div>
@@ -1179,6 +1219,8 @@ function renderHome(){
   const px=$("#prX"); if(px) px.addEventListener("click",()=>{ try{ localStorage.setItem("md-pr-seen",JSON.stringify(dismissed.concat(showPR.map(([k,v])=>k+v.date)))); }catch(e){} renderHome(); });
   $("#loadKpi").addEventListener("click",()=>openLoadPop($("#loadKpi")));
   renderCalendar($("#calMe"),[r],"me");
+  $("#hAddW").addEventListener("click",()=>openWorkoutBuilder()); $("#hRaces").addEventListener("click",()=>openRaces());
+  const wa=$("#hWeekAdd"); if(wa) wa.addEventListener("click",()=>openWorkoutBuilder());
   const weeks=weeksList().length>=16? weeksList().slice(-16) : (()=>{const out=[]; for(let i=15;i>=0;i--){const d=weekStart(refDate); d.setDate(d.getDate()-7*i); out.push(d);} return out;})();
   barChart($("#chHomeWeekly"),weeks.map(fmtDateShort),[{name:r.name,color:c,values:weeks.map(w=>weekKmOf(r,w))}],{yFmt:v=>+(+v).toFixed(1),labelMax:true,tipHead:i=>"שבוע מ-"+fmtDateShort(weeks[i])});
   const runs=allRuns.filter(x=>x.runner===r && inRange(x)), wl=weeksList();
@@ -1190,12 +1232,15 @@ function renderHome(){
   if(lastOut && LF){
     if(homeMap){ homeMap.remove(); homeMap=null; }
     const dark=document.documentElement.dataset.theme==="dark";
-    homeMap=LF.map("homeMap",{zoomControl:false,attributionControl:true,scrollWheelZoom:false,dragging:!LF.Browser.mobile,tap:false});
+    homeMap=LF.map("homeMap",{zoomControl:true,attributionControl:true,scrollWheelZoom:false,dragging:true,tap:false});
     LF.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png",{maxZoom:19,attribution:'© OpenStreetMap',className:dark?"tiles-dark":""}).addTo(homeMap);
     const line=LF.polyline(lastOut.route,{color:c,weight:4,opacity:.95}).addTo(homeMap);
     LF.circleMarker(lastOut.route[0],{radius:6,color:"#fff",weight:2,fillColor:"#16a34a",fillOpacity:1}).addTo(homeMap);
     LF.circleMarker(lastOut.route[lastOut.route.length-1],{radius:6,color:"#fff",weight:2,fillColor:c,fillOpacity:1}).addTo(homeMap);
     homeMap.fitBounds(line.getBounds(),{padding:[18,18]});
+    /* "fit route" button under the zoom buttons */
+    const Fit=LF.Control.extend({options:{position:"topleft"},onAdd(){ const b=LF.DomUtil.create("a","leaflet-bar map-fit"); b.href="#"; b.title="הצג את כל המסלול"; b.innerHTML="⤢"; LF.DomEvent.on(b,"click",e=>{ LF.DomEvent.preventDefault(e); LF.DomEvent.stopPropagation(e); homeMap.fitBounds(line.getBounds(),{padding:[18,18]}); }); return b; }});
+    homeMap.addControl(new Fit());
   }
 }
 
@@ -1291,6 +1336,159 @@ function renderSleepAnalysis(r){
   else rec="לשמר: השינה שלך במצב טוב – להמשיך באותה שגרה.";
   box.innerHTML=head+lines.map(l=>`<p>• ${l}</p>`).join("")+`<div class="rec">💡 ${rec}</div><p class="muted" style="font-size:11.5px;margin:8px 0 0">ניתוח אוטומטי לפי הנתונים – לא חוות דעת רפואית.</p>`;
 }
+
+/* ---------- SERVER ACTIONS: workouts to the watch, races, refresh ---------- */
+const API=window.API_URL||"";
+function toast(msg, kind){ const t=document.createElement("div"); t.className="toast "+(kind||""); t.innerHTML=msg; document.body.appendChild(t); requestAnimationFrame(()=>t.classList.add("in")); setTimeout(()=>{ t.classList.remove("in"); setTimeout(()=>t.remove(),300); }, kind==="err"?6000:4500); }
+function openSheet(html){ closeSheet(); const o=document.createElement("div"); o.className="sheet-wrap"; o.innerHTML=`<div class="sheet" role="dialog"><div class="grab"></div><button class="sheet-x" aria-label="סגור">✕</button>${html}</div>`; document.body.appendChild(o);
+  o.addEventListener("click",e=>{ if(e.target===o) closeSheet(); }); o.querySelector(".sheet-x").addEventListener("click",closeSheet); requestAnimationFrame(()=>o.classList.add("in")); return o.querySelector(".sheet"); }
+function closeSheet(){ document.querySelectorAll(".sheet-wrap").forEach(e=>e.remove()); }
+const b64=o=>btoa(unescape(encodeURIComponent(JSON.stringify(o))));
+let pending={workouts:[],races:[],removed:[]}; try{ pending=Object.assign(pending,JSON.parse(localStorage.getItem("md-pending")||"{}")); }catch(e){}
+function savePending(){ try{ localStorage.setItem("md-pending",JSON.stringify(pending)); }catch(e){} }
+/* forget pending items once the real data has them (or after 2 days) */
+(function(){ const old=Date.now()-2*864e5;
+  pending.workouts=pending.workouts.filter(p=>p.at>old && !((runners.find(r=>r.id===p.runner)||{}).planned||[]).some(x=>x.date===p.date && x.title===p.title));
+  pending.races=pending.races.filter(p=>p.at>old && !((D.races||{})[p.runner]||[]).some(x=>x.date===p.date && x.name===p.name));
+  pending.removed=pending.removed.filter(p=>p.at>old && ((D.races||{})[p.runner]||[]).some(x=>x.date===p.date && x.name===p.name));
+  savePending(); })();
+function plannedOf(r){ return (r.planned||[]).concat(pending.workouts.filter(p=>p.runner===r.id).map(p=>({date:p.date,title:p.title,pending:true}))); }
+
+async function askPassword(){
+  return new Promise(res=>{
+    const s=openSheet(`<h3>סיסמה</h3><p class="muted">אותה סיסמה של האתר. נשמרת בטלפון הזה בלבד.</p><input type="password" class="finp" id="pwIn" autocomplete="current-password" placeholder="סיסמה"><button class="btn-main" id="pwOk">אישור</button>`);
+    const go=()=>{ const v=s.querySelector("#pwIn").value; if(!v) return; try{localStorage.setItem("md-pw",v);}catch(e){} closeSheet(); res(v); };
+    s.querySelector("#pwOk").addEventListener("click",go); s.querySelector("#pwIn").addEventListener("keydown",e=>{ if(e.key==="Enter") go(); });
+    setTimeout(()=>s.querySelector("#pwIn").focus(),100);
+  });
+}
+async function api(action, runner, payloadObj){
+  if(!API){ toast("השרת עוד לא הוגדר – זה השלב הבא בהקמה","err"); return false; }
+  let pw=null; try{ pw=localStorage.getItem("md-pw"); }catch(e){}
+  if(!pw) pw=await askPassword();
+  for(let attempt=0; attempt<2; attempt++){
+    try{
+      const r=await fetch(API,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({password:pw,action,runner:runner||"",payload:payloadObj?b64(payloadObj):""})});
+      if(r.status===401){ try{localStorage.removeItem("md-pw");}catch(e){} toast("סיסמה שגויה – נסה שוב","err"); pw=await askPassword(); continue; }
+      const j=await r.json().catch(()=>({}));
+      if(!r.ok||!j.ok){ toast("משהו השתבש ("+(j.error||r.status)+"). נסה שוב בעוד דקה.","err"); return false; }
+      return true;
+    }catch(e){ toast("אין חיבור לשרת. בדוק אינטרנט ונסה שוב.","err"); return false; }
+  }
+  return false;
+}
+async function refreshNow(){
+  const btn=$("#refreshBtn"); btn.classList.add("spin");
+  const ok=await api("refresh"); btn.classList.remove("spin");
+  if(ok) toast("🔄 מעדכן נתונים מגרמין… רענן את הדף בעוד 3–4 דקות");
+}
+
+/* ----- pace helpers ----- */
+const p2s=t=>{ const m=String(t||"").trim().match(/^(\d{1,2})[:.](\d{2})$/); return m? (+m[1])*60+(+m[2]) : null; };
+const s2p=s=>s? Math.floor(s/60)+":"+String(Math.round(s%60)).padStart(2,"0") : "";
+function defaultPaces(r){
+  const pr=preds(r), k10=pr&&pr.v.k10? pr.v.k10/10 : 300;            /* sec per km at 10K race pace */
+  return { easy:[k10+75,k10+105], long:[k10+60,k10+90], tempo:[k10+10,k10+20], interval:[k10-15,k10-5] };
+}
+const TEMPLATES={
+  easy:{label:"🟢 קלה",name:"ריצה קלה"},
+  tempo:{label:"🟠 טמפו",name:"טמפו"},
+  interval:{label:"🔴 אינטרוולים",name:"אינטרוולים"},
+  long:{label:"🔵 ארוכה",name:"ריצה ארוכה"},
+};
+function workoutForm(t, P){
+  const pace=(id,v)=>`<div class="pace"><input class="finp num" inputmode="numeric" id="${id}A" value="${s2p(v[0])}" placeholder="4:30"><span>–</span><input class="finp num" inputmode="numeric" id="${id}B" value="${s2p(v[1])}" placeholder="4:45"></div>`;
+  if(t==="interval") return `
+    <div class="frow"><label>חימום (דק׳)</label><input class="finp num" type="number" id="wWarm" value="10" min="0" max="60"></div>
+    <div class="frow"><label>חזרות</label><input class="finp num" type="number" id="wReps" value="6" min="1" max="30"></div>
+    <div class="frow"><label>כל חזרה</label><div class="pair"><input class="finp num" type="number" id="wRep" value="800" min="50" max="10000"><select class="finp" id="wRepBy"><option value="distance">מטר</option><option value="time">שניות</option></select></div></div>
+    <div class="frow"><label>קצב בחזרה (לק"מ)</label>${pace("wP",P.interval)}</div>
+    <div class="frow"><label>מנוחה בין חזרות (שניות)</label><input class="finp num" type="number" id="wRec" value="120" min="0" max="900"></div>
+    <div class="frow"><label>שחרור (דק׳)</label><input class="finp num" type="number" id="wCool" value="10" min="0" max="60"></div>`;
+  const km={easy:6,tempo:5,long:14}[t];
+  return `
+    ${t==="tempo"?`<div class="frow"><label>חימום (דק׳)</label><input class="finp num" type="number" id="wWarm" value="10" min="0" max="60"></div>`:""}
+    <div class="frow"><label>${t==="tempo"?"מרחק בקצב טמפו":"מרחק"} (ק"מ)</label><input class="finp num" type="number" id="wKm" value="${km}" min="0.5" max="60" step="0.5"></div>
+    <div class="frow"><label>קצב (לק"מ) <span class="muted">– אפשר להשאיר ריק</span></label>${pace("wP",P[t])}</div>
+    ${t==="tempo"?`<div class="frow"><label>שחרור (דק׳)</label><input class="finp num" type="number" id="wCool" value="10" min="0" max="60"></div>`:""}`;
+}
+function readWorkout(s,t){
+  const v=id=>{ const e=s.querySelector("#"+id); return e? e.value : null; };
+  const pace=()=>{ const a=p2s(v("wPA")), b=p2s(v("wPB")); return a&&b? [a,b] : null; };
+  const steps=[], warm=+v("wWarm")||0, cool=+v("wCool")||0;
+  if(warm) steps.push({kind:"warmup",by:"time",value:warm*60});
+  if(t==="interval"){
+    const reps=Math.max(1,+v("wReps")||1), rep=+v("wRep")||0, by=v("wRepBy"), rec=+v("wRec")||0;
+    if(!rep) return null;
+    const inner=[{kind:"run",by,value:rep,pace:pace()}]; if(rec) inner.push({kind:"recovery",by:"time",value:rec});
+    steps.push({kind:"repeat",times:reps,steps:inner});
+  } else { const k=+v("wKm")||0; if(!k) return null; steps.push({kind:"run",by:"distance",value:Math.round(k*1000),pace:pace()}); }
+  if(cool) steps.push({kind:"cooldown",by:"time",value:cool*60});
+  return steps;
+}
+function describe(steps){
+  return steps.map(s=>{ if(s.kind==="repeat"){ const r=s.steps[0], rc=s.steps[1]; return `${s.times}×${r.by==="distance"?r.value+" מ׳":r.value+" שנ׳"}${r.pace?` ב-${s2p(r.pace[0])}–${s2p(r.pace[1])}`:""}${rc?` · מנוחה ${rc.value} שנ׳`:""}`; }
+    const n={warmup:"חימום",cooldown:"שחרור",run:"ריצה"}[s.kind]; return `${n} ${s.by==="distance"?(s.value/1000)+" ק\"מ":Math.round(s.value/60)+" דק׳"}${s.pace?` ב-${s2p(s.pace[0])}–${s2p(s.pace[1])}`:""}`; }).join(" ← ");
+}
+function openWorkoutBuilder(dateIso){
+  const r=meRunner(); if(!r){ openPicker(); return; }
+  if(!r.connected){ toast("קודם צריך לחבר את הגרמין שלך","err"); return; }
+  const P=defaultPaces(r); let t="easy";
+  const s=openSheet(`<h3>אימון חדש לשעון של ${esc(r.name)}</h3>
+    <div class="chips" id="wTypes" style="margin:10px 0 14px">${Object.entries(TEMPLATES).map(([k,v])=>`<button class="chip" data-t="${k}" aria-pressed="${k===t}">${v.label}</button>`).join("")}</div>
+    <div class="frow"><label>תאריך</label><input class="finp" type="date" id="wDate" value="${dateIso||isoDay(new Date())}"></div>
+    <div class="frow"><label>שם</label><input class="finp" id="wName" value="${TEMPLATES[t].name}" maxlength="60"></div>
+    <div id="wForm">${workoutForm(t,P)}</div>
+    <div class="wsum" id="wSum"></div>
+    <button class="btn-main" id="wSend">⌚ שלח לשעון</button>
+    <p class="muted" style="font-size:12px;margin:8px 0 0;text-align:center">הקצבים המוצעים מחושבים מהתחזית שלך ל-10 ק"מ</p>`);
+  const upd=()=>{ const st=readWorkout(s,t); s.querySelector("#wSum").textContent= st? describe(st) : "חסרים פרטים"; };
+  s.querySelectorAll("#wTypes .chip").forEach(b=>b.addEventListener("click",()=>{ t=b.dataset.t; s.querySelectorAll("#wTypes .chip").forEach(x=>x.setAttribute("aria-pressed",x===b)); s.querySelector("#wName").value=TEMPLATES[t].name; s.querySelector("#wForm").innerHTML=workoutForm(t,P); upd(); }));
+  s.addEventListener("input",upd); upd();
+  s.querySelector("#wSend").addEventListener("click",async()=>{
+    const steps=readWorkout(s,t), date=s.querySelector("#wDate").value, name=s.querySelector("#wName").value.trim()||TEMPLATES[t].name;
+    if(!steps||!date){ toast("חסרים פרטים באימון","err"); return; }
+    const btn=s.querySelector("#wSend"); btn.disabled=true; btn.textContent="שולח…";
+    const ok=await api("workout", r.id, {date,name,steps});
+    if(ok){ pending.workouts.push({runner:r.id,date,title:name,at:Date.now()}); savePending(); closeSheet(); renderAll();
+      toast(`✓ "${esc(name)}" נשלח. יופיע בשעון אחרי סנכרון, ובלוח תוך כמה דקות`); }
+    else { btn.disabled=false; btn.textContent="⌚ שלח לשעון"; }
+  });
+}
+function openRaces(dateIso){
+  const r=meRunner(); if(!r){ openPicker(); return; }
+  const list=racesOf(r);
+  const s=openSheet(`<h3>🏁 המרוצים של ${esc(r.name)}</h3>
+    <div class="rlist">${list.map(x=>`<div class="ritem"><div><b>${esc(x.name)}</b><div class="muted num">${fmtDateShort(x.d)}.${x.d.getFullYear()}${x.km?` · ${x.km} ק"מ`:""}${x.pending?" · נשמר…":""}</div></div><button class="rdel" data-n="${esc(x.name)}" data-d="${x.date}" aria-label="מחק">🗑</button></div>`).join("")||'<p class="muted">עוד אין מרוצים</p>'}</div>
+    <h4 style="margin:16px 0 8px">הוספת מרוץ</h4>
+    <div class="frow"><label>שם</label><input class="finp" id="rName" placeholder="לדוגמה: מרתון ברלין" maxlength="60"></div>
+    <div class="frow"><label>תאריך</label><input class="finp" type="date" id="rDate" value="${dateIso||""}"></div>
+    <div class="frow"><label>מרחק</label><div class="chips" id="rKm">${[5,10,21.1,42.2].map(k=>`<button class="chip" data-k="${k}" aria-pressed="${k===42.2}">${k} ק"מ</button>`).join("")}</div></div>
+    <button class="btn-main" id="rAdd">הוסף מרוץ</button>`);
+  let kmSel=42.2;
+  s.querySelectorAll("#rKm .chip").forEach(b=>b.addEventListener("click",()=>{ kmSel=+b.dataset.k; s.querySelectorAll("#rKm .chip").forEach(x=>x.setAttribute("aria-pressed",x===b)); }));
+  s.querySelector("#rAdd").addEventListener("click",async()=>{
+    const name=s.querySelector("#rName").value.trim(), date=s.querySelector("#rDate").value;
+    if(!name||!date){ toast("צריך שם ותאריך","err"); return; }
+    const ok=await api("race", r.id, {op:"add",race:{name,date,km:kmSel}});
+    if(ok){ pending.races.push({runner:r.id,name,date,km:kmSel,at:Date.now()}); savePending(); closeSheet(); renderAll(); toast("🏁 המרוץ נוסף"); }
+  });
+  s.querySelectorAll(".rdel").forEach(b=>b.addEventListener("click",async()=>{
+    if(!confirmInline(b)) return;
+    const ok=await api("race", r.id, {op:"delete",race:{name:b.dataset.n,date:b.dataset.d}});
+    if(ok){ pending.races=pending.races.filter(p=>!(p.runner===r.id&&p.name===b.dataset.n&&p.date===b.dataset.d)); pending.removed.push({runner:r.id,name:b.dataset.n,date:b.dataset.d,at:Date.now()}); savePending(); closeSheet(); renderAll(); toast("המרוץ נמחק"); }
+  }));
+}
+/* two-tap delete instead of a browser dialog */
+function confirmInline(b){ if(b.dataset.armed) return true; b.dataset.armed=1; b.textContent="למחוק?"; b.classList.add("armed"); setTimeout(()=>{ if(b.isConnected){ delete b.dataset.armed; b.textContent="🗑"; b.classList.remove("armed"); } },3000); return false; }
+function openDayMenu(dateIso){
+  const d=parseD(dateIso+" 12:00");
+  const s=openSheet(`<h3>${DAYS_FULL[d.getDay()]} ${fmtDateShort(d)}</h3><div class="daymenu">
+    <button class="btn-main" id="dmW">🏃 בנה אימון לשעון</button><button class="btn-sec" id="dmR">🏁 הוסף מרוץ</button></div>`);
+  s.querySelector("#dmW").addEventListener("click",()=>openWorkoutBuilder(dateIso));
+  s.querySelector("#dmR").addEventListener("click",()=>openRaces(dateIso));
+}
+$("#refreshBtn").addEventListener("click",refreshNow);
 
 /* ---------- render ---------- */
 function renderAll(){

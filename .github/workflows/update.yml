@@ -72,6 +72,8 @@ jobs:
           key: garmin-cache-${{ github.run_id }}-${{ github.run_attempt }}
 
       - name: Build page
+        env:
+          API_URL: ${{ vars.API_URL }}
         run: python3 build.py
 
       - name: Encrypt with password
