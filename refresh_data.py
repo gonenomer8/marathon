@@ -28,8 +28,8 @@ RUNNERS = [
     {"id": "asido", "name": "אסידו", "tokens": HOME / ".garminconnect-asido"},
     {"id": "asaf",  "name": "אסף",   "tokens": HOME / ".garminconnect-asaf"},
 ]
-# Marathon race (for the countdown)
-RACE = {"name": "מרתון ברלין", "date": "2027-09-26"}
+# Races per runner live in races.json (edited from the website, or by hand)
+RACES_FILE = HERE / "races.json"
 CACHE_DIR = HERE / "cache"
 SLEEP_REFRESH_DAYS = 3             # re-ask Garmin for the last N nights
 PAUSE = 0.25                       # seconds between uncached Garmin calls
@@ -197,6 +197,85 @@ def hr_zones_for(g):
         return None
 
 
+def find_key(obj, key):
+    """Depth-first search for the first dict value stored under `key`."""
+    if isinstance(obj, dict):
+        if key in obj:
+            return obj[key]
+        for v in obj.values():
+            hit = find_key(v, key)
+            if hit is not None:
+                return hit
+    elif isinstance(obj, list):
+        for v in obj:
+            hit = find_key(v, key)
+            if hit is not None:
+                return hit
+    return None
+
+
+def garmin_load_for(g, day):
+    """Garmin's own acute/chronic training load, when the watch supports it."""
+    raw = call(g.get_training_status, day)
+    if not raw:
+        return None
+    acute = find_key(raw, "acuteTrainingLoadDTO") or {}
+    out = {
+        "acute": acute.get("dailyTrainingLoadAcute"),
+        "chronic": acute.get("dailyTrainingLoadChronic"),
+        "ratio": acute.get("dailyAcuteChronicWorkloadRatio"),
+        "status": acute.get("acwrStatus"),
+        "trainingStatus": find_key(raw, "trainingStatusFeedbackPhrase"),
+    }
+    return out if out["ratio"] is not None or out["acute"] is not None else None
+
+
+PR_TYPES = {1: "k1", 3: "k5", 4: "k10", 5: "half", 6: "marathon", 7: "longest"}
+
+
+def records_for(g):
+    raw = call(g.get_personal_record) or []
+    out = {}
+    for x in raw:
+        key = PR_TYPES.get(x.get("typeId"))
+        if not key:
+            continue
+        day = (x.get("actStartDateTimeInGMTFormatted") or x.get("prStartTimeGmtFormatted") or "")[:10]
+        if not day and x.get("prStartTimeGmt"):
+            day = dt.datetime.fromtimestamp(x["prStartTimeGmt"] / 1000, dt.timezone.utc).date().isoformat()
+        out[key] = {"value": x.get("value"), "activityId": x.get("activityId"), "date": day}
+    return out
+
+
+def route_for(g, aid, cache):
+    key = str(aid)
+    if key not in cache.data:
+        raw = call(g.get_activity_details, aid, 2000, 4000)
+        if raw is None:
+            return []
+        pts = (((raw or {}).get("geoPolylineDTO") or {}).get("polyline")) or []
+        pts = [(round(p["lat"], 5), round(p["lon"], 5)) for p in pts if p.get("lat") and p.get("lon")]
+        step = max(1, len(pts) // 300)
+        slim = pts[::step]
+        if pts and slim[-1] != pts[-1]:
+            slim.append(pts[-1])
+        cache.data[key] = slim
+    return cache.data[key]
+
+
+def planned_for(g, today):
+    """Workouts scheduled on the Garmin calendar, this month and next."""
+    out = []
+    for i in range(2):
+        y, m = today.year + (today.month - 1 + i) // 12, (today.month - 1 + i) % 12
+        raw = call(g.connectapi, f"/calendar-service/year/{y}/month/{m}")
+        for it in (raw or {}).get("calendarItems", []) or []:
+            if it.get("itemType") == "workout":
+                out.append({"date": it.get("date"), "title": it.get("title"),
+                            "workoutId": it.get("workoutId"), "sport": (it.get("sportTypeKey") or "")})
+    return out
+
+
 def fetch_runner(r):
     entry = {"id": r["id"], "name": r["name"], "connected": False, "activities": [], "sleep": []}
     if not r["tokens"].exists():
@@ -206,7 +285,7 @@ def fetch_runner(r):
     g = Garmin()
     g.login(str(r["tokens"]))
     today = dt.date.today()
-    c = {k: Cache(f"{r['id']}-{k}") for k in ("laps", "sets", "zones", "sleep", "vo2")}
+    c = {k: Cache(f"{r['id']}-{k}") for k in ("laps", "sets", "zones", "sleep", "vo2", "route")}
 
     acts = g.get_activities_by_date(START_DATE, today.isoformat()) or []
     out = []
@@ -243,13 +322,21 @@ def fetch_runner(r):
             nights.append(dict(s, date=day.isoformat()))
         day += dt.timedelta(days=1)
 
+    # GPS route for the 5 most recent outdoor runs
+    outdoor = [x for x in out if x["cat"] == "run" and "treadmill" not in x["type"] and "indoor" not in x["type"]]
+    outdoor.sort(key=lambda x: x["start"] or "", reverse=True)
+    for x in outdoor[:5]:
+        x["route"] = route_for(g, x["id"], c["route"])
+
     run_days = sorted({x["start"][:10] for x in out if x["cat"] == "run" and x["start"]})
     vo2 = [{"date": d, "value": v} for d in run_days if (v := vo2_for(g, d, c["vo2"]))]
 
     for cc in c.values():
         cc.save()
     entry.update({"connected": True, "activities": out, "sleep": nights, "vo2max": vo2,
-                  "predictions": predictions_for(g)})
+                  "predictions": predictions_for(g), "records": records_for(g),
+                  "garminLoad": garmin_load_for(g, today.isoformat()),
+                  "planned": planned_for(g, today)})
     zones = hr_zones_for(g)
     if zones:
         entry["hrZones"] = zones
@@ -273,7 +360,7 @@ def main():
     data = {
         "generated": dt.datetime.now(dt.timezone.utc).isoformat(timespec="seconds"),
         "startDate": START_DATE,
-        "race": RACE,
+        "races": json.loads(RACES_FILE.read_text(encoding="utf-8")) if RACES_FILE.exists() else {},
         "source": "Garmin Connect",
         "runners": runners,
     }

@@ -85,9 +85,12 @@ jobs:
             --template-button "כניסה" \
             --template-remember "זכור אותי ל-30 יום" \
             --template-error "סיסמה שגויה" \
-            --template-color-primary "#338ced" \
-            --template-color-secondary "#0f1218"
+            --template-color-primary "#111317" \
+            --template-color-secondary "#eceef1"
           sed -i 's|<html class="staticrypt-html">|<html class="staticrypt-html" dir="rtl" lang="he">|' site/index.html
+          # install as an app on the phone ("add to home screen")
+          cp pwa/* site/
+          sed -i 's|<head>|<head><link rel="manifest" href="manifest.json"><link rel="apple-touch-icon" href="apple-touch-icon.png"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="מרתון 42"><meta name="apple-mobile-web-app-status-bar-style" content="default"><meta name="theme-color" content="#eceef1">|' site/index.html
           rm -f data.js cache.enc
 
       - uses: actions/upload-pages-artifact@v4
