@@ -208,6 +208,7 @@ tbody tr.sel td{background:var(--accent-soft)}
 .wk.today{outline:2px solid var(--accent-2)}
 .map{height:260px;border-radius:16px;overflow:hidden;background:var(--surface-2);z-index:0}
 .leaflet-container{font-family:inherit;background:var(--surface-2)}
+.tiles-dark{filter:invert(1) hue-rotate(180deg) brightness(.9) contrast(.9)}
 .maprow{display:flex;gap:18px;margin-top:12px;flex-wrap:wrap}
 .maprow div{font-size:12px;color:var(--text-secondary)} .maprow b{display:block;font-size:17px;color:var(--text-primary)}
 .prs{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
@@ -302,10 +303,9 @@ tbody tr.sel td{background:var(--accent-soft)}
   <nav class="tabs" role="tablist">
     <button role="tab" data-view="home" aria-selected="false"><span class="ti">🏠</span><span class="tl">הבית שלי</span></button>
     <button role="tab" data-view="runs" aria-selected="false"><span class="ti">📋</span><span class="tl">אימונים</span></button>
+    <button role="tab" data-view="sleep" aria-selected="false"><span class="ti">🌙</span><span class="tl">שינה</span></button>
     <button role="tab" data-view="overview" aria-selected="true"><span class="ti">👥</span><span class="tl">כולם</span></button>
     <button role="tab" data-view="cmpRuns" aria-selected="false"><span class="ti">📈</span><span class="tl">השוואת ריצות</span></button>
-    <button role="tab" data-view="cmpRunners" aria-selected="false"><span class="ti">⚖️</span><span class="tl">השוואת רצים</span></button>
-    <button role="tab" data-view="sleep" aria-selected="false"><span class="ti">🌙</span><span class="tl">שינה</span></button>
   </nav>
 </header>
 
@@ -350,6 +350,26 @@ tbody tr.sel td{background:var(--accent-soft)}
         <div id="calAll"></div>
       </div>
     </div>
+      <h2 style="font-size:18px;margin:28px 4px 12px">⚖️ השוואת רצים</h2>
+    <div class="card" data-key="cr-table"><div class="card-head"><div><h2>הרצים זה מול זה</h2><p class="desc num" id="cmpRangeDesc"></p></div></div><div class="tablewrap" id="runnersTable"></div></div>
+    <div class="grid g2" style="margin-top:16px">
+      <div class="card" data-key="cr-cum">
+        <div class="card-head"><div><h2>ק"מ מצטבר</h2><p class="desc">מתחילת הטווח</p></div><div class="legend" id="lgCum"></div></div>
+        <div class="chart" id="chCum"></div>
+      </div>
+      <div class="card" data-key="cr-long">
+        <div class="card-head"><div><h2>ריצה ארוכה בכל שבוע</h2><p class="desc">אמורה לגדול בהדרגה</p></div><div class="legend" id="lgLong"></div></div>
+        <div class="chart" id="chLong"></div>
+      </div>
+      <div class="card" data-key="cr-zones">
+        <div class="card-head"><div><h2>זמן באזורי דופק</h2><p class="desc">בריצות בטווח</p></div></div>
+        <div id="zonesCmp"></div>
+      </div>
+      <div class="card" data-key="cr-pred">
+        <div class="card-head"><div><h2>זמנים צפויים</h2><p class="desc">תחזית גרמין</p></div></div>
+        <div class="tablewrap" id="predTable"></div>
+      </div>
+    </div>
   </section>
 
   <!-- WORKOUTS -->
@@ -381,30 +401,6 @@ tbody tr.sel td{background:var(--accent-soft)}
           <div class="chart" id="chCmpHr"></div>
         </div>
         <div class="card" data-key="cmp-table"><div class="card-head"><div><h2>זה מול זה</h2></div></div><div class="tablewrap" id="cmpTable"></div></div>
-      </div>
-    </div>
-  </section>
-
-  <!-- COMPARE RUNNERS -->
-  <section class="view" id="view-cmpRunners">
-    <div class="chips" id="crChips" style="margin-bottom:14px"></div>
-    <div class="card" data-key="cr-table"><div class="card-head"><div><h2>הרצים זה מול זה</h2><p class="desc num" id="cmpRangeDesc"></p></div></div><div class="tablewrap" id="runnersTable"></div></div>
-    <div class="grid g2" style="margin-top:16px">
-      <div class="card" data-key="cr-cum">
-        <div class="card-head"><div><h2>ק"מ מצטבר</h2><p class="desc">מתחילת הטווח</p></div><div class="legend" id="lgCum"></div></div>
-        <div class="chart" id="chCum"></div>
-      </div>
-      <div class="card" data-key="cr-long">
-        <div class="card-head"><div><h2>ריצה ארוכה בכל שבוע</h2><p class="desc">אמורה לגדול בהדרגה</p></div><div class="legend" id="lgLong"></div></div>
-        <div class="chart" id="chLong"></div>
-      </div>
-      <div class="card" data-key="cr-zones">
-        <div class="card-head"><div><h2>זמן באזורי דופק</h2><p class="desc">בריצות בטווח</p></div></div>
-        <div id="zonesCmp"></div>
-      </div>
-      <div class="card" data-key="cr-pred">
-        <div class="card-head"><div><h2>זמנים צפויים</h2><p class="desc">תחזית גרמין</p></div></div>
-        <div class="tablewrap" id="predTable"></div>
       </div>
     </div>
   </section>
@@ -933,7 +929,6 @@ function renderCmpRuns(){
 
 /* ---------- COMPARE RUNNERS ---------- */
 function renderCmpRunners(){
-  peopleChips("#crChips",state.active,{});
   const act=runners.filter(r=>r.connected && state.active.has(r.id)); const weeks=weeksList();
   $("#cmpRangeDesc").textContent = fmtRange();
   const st=act.map(r=>({r,s:r.connected?stats(r):null}));
@@ -1150,13 +1145,6 @@ function renderHome(){
     <div class="kpi"><div class="kl">דירוג השבוע</div><div class="kv num">${others.length>1?rank+"<small>/"+others.length+"</small>":"–"}</div><div class="ks">${others.length>1?"מתוך כולם":""}</div></div>
   </div>
   <div class="grid g2">
-    <div class="card" data-key="h-week"><div class="card-head"><div><h2>האימונים שלי השבוע</h2><p class="desc num">${fmtDateShort(ws)}–${fmtDateShort(days[6])}</p></div></div>
-      <div style="display:flex;gap:16px;align-items:center;margin-bottom:12px">${nAll?ringSvg(nDone/nAll,"var(--accent)"):""}<div><div style="font-size:26px;font-weight:800" class="num">${km(allRuns.filter(x=>x.runner===r&&x.date>=ws).reduce((a,b)=>a+b.distance,0)).toFixed(1)}<small class="muted" style="font-size:13px;font-weight:500"> ק"מ</small></div><div class="muted" style="font-size:12.5px">${nAll? `${nDone} מתוך ${nAll} בוצעו`:"אין אימונים השבוע"}</div></div></div>
-      <div class="wk-list">${items.map(it=>`<div class="wk ${it.done?"done":"todo"}${isoDay(it.d)===isoDay(new Date())?" today":""}" ${it.act?`data-act="${it.act.id}" style="cursor:pointer"`:""}><div class="wd">${dayNames[it.d.getDay()]}<b class="num">${it.d.getDate()}</b></div><div><div class="wt">${esc(it.title)}</div><div class="wm">${esc(it.meta)}</div></div><div class="chk">${it.done?"✓":""}</div></div>`).join("")||'<p class="muted" style="margin:0">אימונים שתשבץ בגרמין יופיעו כאן</p>'}</div>
-    </div>
-    <div class="card" data-key="h-map"><div class="card-head"><div><h2>הריצה האחרונה בחוץ</h2><p class="desc">${lastOut?fmtDate(lastOut.date):""}</p></div></div>
-      ${lastOut?`<div class="map" id="homeMap"></div><div class="maprow"><div>מרחק<b class="num">${fmtKm(lastOut.distance)}</b></div><div>זמן<b class="num">${fmtDur(lastOut.duration)}</b></div><div>קצב<b class="num">${fmtPace(lastOut.pace)}</b></div><div>דופק<b class="num">${lastOut.avgHr??"–"}</b></div></div>`:'<p class="muted">אין עדיין ריצה עם GPS</p>'}
-    </div>
     <div class="card" data-key="h-stats"><div class="card-head"><div><h2>הנתונים שלי</h2><p class="desc num">${fmtRange()}</p></div></div>
       <div class="tiles" style="grid-template-columns:repeat(3,1fr)">
         <div class="tile"><div class="k">ק"מ</div><div class="v num">${km(s.dist).toFixed(1)}</div></div>
@@ -1174,6 +1162,13 @@ function renderHome(){
         ${[["k5","5 ק\"מ"],["k10","10 ק\"מ"],["half","חצי מרתון"],["longest","הריצה הארוכה"]].map(([k,l])=>{const v=rec[k]; return `<div class="pr${v&&showPR.some(p=>p[0]===k)?" new":""}"${v&&v.activityId?` data-act="${v.activityId}" style="cursor:pointer"`:""}><div class="k">${l}</div><div class="v">${v?(k==="longest"?`<span class="num">${km(v.value).toFixed(1)}</span> <small class="muted" style="font-size:13px">ק"מ</small>`:`<span class="num">${fmtDur(v.value)}</span>`):"–"}</div><div class="d num">${v&&v.date?v.date.split("-").reverse().join("."):""}</div></div>`;}).join("")}
         <div class="pr" style="grid-column:1/-1"><div class="k">השבוע הכי חזק</div><div class="v">${bestWeek?`<span class="num">${bestWeek.k.toFixed(1)}</span> <small class="muted" style="font-size:13px">ק"מ</small>`:"–"}</div><div class="d num">${bestWeek?"שבוע מ-"+fmtDateShort(bestWeek.w)+"."+bestWeek.w.getFullYear():""}</div></div>
       </div>
+    </div>
+    <div class="card" data-key="h-week"><div class="card-head"><div><h2>האימונים שלי השבוע</h2><p class="desc num">${fmtDateShort(ws)}–${fmtDateShort(days[6])}</p></div></div>
+      <div style="display:flex;gap:16px;align-items:center;margin-bottom:12px">${nAll?ringSvg(nDone/nAll,"var(--accent)"):""}<div><div style="font-size:26px;font-weight:800" class="num">${km(allRuns.filter(x=>x.runner===r&&x.date>=ws).reduce((a,b)=>a+b.distance,0)).toFixed(1)}<small class="muted" style="font-size:13px;font-weight:500"> ק"מ</small></div><div class="muted" style="font-size:12.5px">${nAll? `${nDone} מתוך ${nAll} בוצעו`:"אין אימונים השבוע"}</div></div></div>
+      <div class="wk-list">${items.map(it=>`<div class="wk ${it.done?"done":"todo"}${isoDay(it.d)===isoDay(new Date())?" today":""}" ${it.act?`data-act="${it.act.id}" style="cursor:pointer"`:""}><div class="wd">${dayNames[it.d.getDay()]}<b class="num">${it.d.getDate()}</b></div><div><div class="wt">${esc(it.title)}</div><div class="wm">${esc(it.meta)}</div></div><div class="chk">${it.done?"✓":""}</div></div>`).join("")||'<p class="muted" style="margin:0">אימונים שתשבץ בגרמין יופיעו כאן</p>'}</div>
+    </div>
+    <div class="card" data-key="h-map"><div class="card-head"><div><h2>הריצה האחרונה בחוץ</h2><p class="desc">${lastOut?fmtDate(lastOut.date):""}</p></div></div>
+      ${lastOut?`<div class="map" id="homeMap"></div><div class="maprow"><div>מרחק<b class="num">${fmtKm(lastOut.distance)}</b></div><div>זמן<b class="num">${fmtDur(lastOut.duration)}</b></div><div>קצב<b class="num">${fmtPace(lastOut.pace)}</b></div><div>דופק<b class="num">${lastOut.avgHr??"–"}</b></div></div>`:'<p class="muted">אין עדיין ריצה עם GPS</p>'}
     </div>
     <div class="card span2" data-key="h-cal"><div class="card-head"><div><h2>לוח השנה שלי</h2><p class="desc">🏁 מרוץ · מקווקו = מתוכנן</p></div></div><div id="calMe"></div></div>
     <div class="card" data-key="h-weekly"><div class="card-head"><div><h2>ק"מ בשבוע</h2><p class="desc">16 השבועות האחרונים</p></div></div><div class="chart" id="chHomeWeekly"></div></div>
@@ -1196,7 +1191,7 @@ function renderHome(){
     if(homeMap){ homeMap.remove(); homeMap=null; }
     const dark=document.documentElement.dataset.theme==="dark";
     homeMap=LF.map("homeMap",{zoomControl:false,attributionControl:true,scrollWheelZoom:false,dragging:!LF.Browser.mobile,tap:false});
-    LF.tileLayer(`https://{s}.basemaps.cartocdn.com/${dark?"dark_all":"light_all"}/{z}/{x}/{y}{r}.png`,{maxZoom:19,attribution:'© OpenStreetMap © CARTO'}).addTo(homeMap);
+    LF.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png",{maxZoom:19,attribution:'© OpenStreetMap',className:dark?"tiles-dark":""}).addTo(homeMap);
     const line=LF.polyline(lastOut.route,{color:c,weight:4,opacity:.95}).addTo(homeMap);
     LF.circleMarker(lastOut.route[0],{radius:6,color:"#fff",weight:2,fillColor:"#16a34a",fillOpacity:1}).addTo(homeMap);
     LF.circleMarker(lastOut.route[lastOut.route.length-1],{radius:6,color:"#fff",weight:2,fillColor:c,fillOpacity:1}).addTo(homeMap);
@@ -1302,11 +1297,10 @@ function renderAll(){
   renderMeBtn(); renderRangeBtn();
   const v=document.querySelector(".view.active").id;
   if(v==="view-home") renderHome();
-  if(v==="view-overview"){ peopleChips("#ovChips",state.active,{}); renderOverview(); leaderboard();
+  if(v==="view-overview"){ peopleChips("#ovChips",state.active,{}); renderOverview(); leaderboard(); renderCmpRunners();
     const ca=activeRunners().filter(r=>r.connected); $("#lgCalAll").innerHTML=ca.map(r=>`<span><i class="sw" style="background:${rColor(r)}"></i>${esc(r.name)}</span>`).join(""); renderCalendar($("#calAll"),ca,"all"); }
   if(v==="view-runs") renderRuns();
   if(v==="view-cmpRuns") renderCmpRuns();
-  if(v==="view-cmpRunners") renderCmpRunners();
   if(v==="view-sleep") renderSleep();
   setupCollapse(document.querySelector("main")); labelTables(document.querySelector("main"));
   $("#foot").textContent="מתעדכן אוטומטית פעמיים ביום · מקור הנתונים: גרמין קונקט";
