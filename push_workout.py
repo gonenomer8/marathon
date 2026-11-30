@@ -80,11 +80,37 @@ def build_steps(steps, counter):
     return out
 
 
+def remove_old(g, info):
+    """Take a workout off the calendar and delete it from the Garmin library."""
+    sid, wid = info.get("scheduleId"), info.get("workoutId")
+    if sid:
+        try:
+            g.unschedule_workout(int(sid))
+        except Exception as e:
+            print("unschedule failed:", type(e).__name__)
+    if wid:
+        try:
+            g.delete_workout(int(wid))
+        except Exception as e:
+            print("delete failed:", type(e).__name__)
+
+
 def main():
     runner = os.environ["RUNNER"]
     if not re.fullmatch(r"[a-z]{2,20}", runner):
         sys.exit("bad runner")
     spec = json.loads(base64.b64decode(os.environ["PAYLOAD"]).decode("utf-8"))
+    tokens = Path.home() / f".garminconnect-{runner}"
+    if not tokens.exists():
+        sys.exit(f"{runner} is not connected to Garmin")
+    g = Garmin()
+    g.login(str(tokens))
+
+    if spec.get("op") == "delete":
+        remove_old(g, spec)
+        print("workout removed from the calendar")
+        return
+
     date = spec["date"]
     if not re.fullmatch(r"\d{4}-\d{2}-\d{2}", date):
         sys.exit("bad date")
@@ -99,11 +125,6 @@ def main():
             "workoutSteps": build_steps(spec["steps"], [0]),
         }],
     }
-    tokens = Path.home() / f".garminconnect-{runner}"
-    if not tokens.exists():
-        sys.exit(f"{runner} is not connected to Garmin")
-    g = Garmin()
-    g.login(str(tokens))
     result = g.upload_workout(workout)
     wid = result.get("workoutId") if isinstance(result, dict) else None
     if not wid:
@@ -114,6 +135,9 @@ def main():
     if not 200 <= code < 300:
         sys.exit(f"schedule failed: HTTP {code}")
     print(f"workout uploaded and scheduled for {date}")
+    if spec.get("replace"):
+        remove_old(g, spec["replace"])
+        print("old version removed")
 
 
 if __name__ == "__main__":

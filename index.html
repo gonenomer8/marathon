@@ -143,6 +143,16 @@ tbody tr:hover td{background:var(--surface-2)}
 tbody tr.sel td{background:var(--accent-soft)}
 .tablewrap{overflow-x:auto}
 .tablewrap.tall{max-height:520px;overflow-y:auto}
+.rlist{display:none;flex-direction:column;gap:6px}
+.rl{all:unset;cursor:pointer;box-sizing:border-box;width:100%;display:grid;grid-template-columns:26px 1fr auto;align-items:center;gap:8px;padding:10px 12px;border-radius:12px;background:var(--surface-2)}
+.rl-ic{font-size:16px;text-align:center}
+.rl-d{font-size:14px;font-weight:600;display:flex;align-items:center;gap:5px;min-width:0}
+.rl-km b{font-size:16px} .rl-km small{color:var(--text-secondary)}
+.rl.open{background:var(--surface-1);box-shadow:inset 0 0 0 2px var(--accent);padding:12px}
+.rl-more{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:6px 14px;font-size:13px;color:var(--text-secondary);padding-top:4px}
+.rl-go{flex-basis:100%;color:var(--accent);font-weight:600}
+@media (max-width:760px){ #view-runs .tablewrap.tall{display:none} .rlist{display:flex} #runDetail{scroll-margin-top:110px} }
+#runDetail{scroll-margin-top:90px}
 .tablewrap.tall thead th{position:sticky;top:0;background:var(--surface-1);z-index:1}
 .tag{display:inline-block;padding:3px 9px;border-radius:999px;font-size:11.5px;background:var(--surface-2);color:var(--text-primary);font-weight:600}
 .warn{display:inline-flex;align-items:center;gap:6px;color:var(--text-primary);font-size:12px;background:color-mix(in srgb,var(--warning) 14%,transparent);border:1px solid color-mix(in srgb,var(--warning) 40%,transparent);padding:6px 10px;border-radius:10px}
@@ -236,6 +246,20 @@ tbody tr.sel td{background:var(--accent-soft)}
 .cal .ev.race{background:var(--accent-2-soft);font-weight:700}
 .cal .more{font-size:10.5px;color:var(--text-tertiary)}
 .lead td:first-child{font-weight:700;color:var(--text-secondary)}
+.lead2{display:flex;flex-direction:column;gap:8px}
+.lrow{background:var(--surface-2);border-radius:16px;overflow:hidden}
+.lrow.me{box-shadow:inset 0 0 0 2px var(--accent)}
+.lhead{all:unset;cursor:pointer;display:grid;grid-template-columns:30px 12px 1fr auto 18px;gap:10px;align-items:center;width:100%;box-sizing:border-box;padding:12px 14px}
+.lrank{font-weight:700;color:var(--text-secondary);text-align:center}
+.lname{font-weight:700;font-size:15px}
+.lkm b{font-size:18px}
+.lchev{color:var(--text-tertiary);transition:transform .2s;text-align:center}
+.lrow.open .lchev{transform:rotate(180deg)}
+.ldet{display:none;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;padding:0 14px 14px}
+.lrow.open .ldet{display:grid}
+.ldet div{background:var(--surface-1);border-radius:12px;padding:8px 10px;display:flex;flex-direction:column;gap:2px;min-width:0}
+.ldet span{font-size:11.5px;color:var(--text-secondary)} .ldet b{font-size:14px}
+@media (max-width:760px){.ldet{grid-template-columns:repeat(2,minmax(0,1fr))}}
 .analysis p{margin:0 0 8px;font-size:13.5px;line-height:1.6}
 .analysis .rec{margin-top:12px;padding:12px 14px;border-radius:14px;background:var(--accent-soft);font-size:13.5px;line-height:1.6}
 
@@ -267,6 +291,12 @@ tbody tr.sel td{background:var(--accent-soft)}
 .finp{background:var(--surface-2);border:1px solid var(--border);color:var(--text-primary);border-radius:12px;padding:12px;font:inherit;font-size:16px;width:100%;box-sizing:border-box}
 .pace,.pair{display:flex;gap:8px;align-items:center}
 .pace .finp{text-align:center}
+.pace>span{flex:none}
+.ptime{display:flex;align-items:center;justify-content:center;gap:2px;padding:0 8px;flex:1;min-width:0}
+.ptime input{all:unset;width:2.2ch;padding:12px 0;text-align:center;font:inherit;font-size:17px;color:var(--text-primary)}
+.ptime input::placeholder{color:var(--text-tertiary)}
+.ptime span{font-weight:700;font-size:17px;color:var(--text-secondary)}
+.ptime:focus-within{border-color:var(--accent);box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 20%,transparent)}
 .btn-main,.btn-sec{all:unset;cursor:pointer;display:block;text-align:center;box-sizing:border-box;width:100%;padding:14px;border-radius:14px;font-weight:700;font-size:15px;margin-top:12px}
 .btn-main{background:var(--ink);color:var(--ink-text)}
 .btn-main[disabled]{opacity:.6;cursor:default}
@@ -415,6 +445,7 @@ tbody tr.sel td{background:var(--accent-soft)}
       <div class="chips" id="actPeople" style="margin-bottom:10px"></div>
       <div class="typechips" id="typeChips"></div>
       <div class="tablewrap tall"><table id="runsTable" class="rt"></table></div>
+      <div class="rlist" id="runsList"></div>
     </div>
     <div class="card" id="runDetail" data-key="act-detail" style="margin-top:16px"></div>
   </section>
@@ -443,7 +474,7 @@ tbody tr.sel td{background:var(--accent-soft)}
 
   <!-- SLEEP -->
   <section class="view" id="view-sleep">
-    <div class="grid" id="sleepCards" style="grid-template-columns:repeat(auto-fit,minmax(240px,1fr))"></div>
+    <div class="grid" id="sleepCards" style="grid-template-columns:repeat(auto-fit,minmax(240px,1fr));align-items:start"></div>
     <div class="card analysis" id="sleepAnalysis" data-key="sleep-ana" style="margin-top:16px"></div>
     <div class="card" id="sleepLock" style="margin-top:16px;display:none"></div>
     <div class="grid g2" id="sleepMine" style="margin-top:16px">
@@ -854,6 +885,13 @@ function renderRuns(){
   $("#runsTable").innerHTML = `<thead><tr>${cols.map(c=>`<th data-k="${c.k}">${c.t}${state.sort.key===c.k?(state.sort.dir>0?" ▲":" ▼"):""}</th>`).join("")}</tr></thead>
     <tbody>${runs.map(r=>`<tr data-id="${r.id}" class="${state.selRun===r.id?"sel":""}">${cols.map(c=>`<td>${c.f(r)}</td>`).join("")}</tr>`).join("")||'<tr><td colspan="10" class="muted">אין אימונים בטווח</td></tr>'}</tbody>
     <tfoot><tr><td><b>סה"כ</b></td><td></td><td class="muted">${runs.length} אימונים</td><td><b class="num">${rr.length?fmtKm(tot.d):"–"}</b></td><td><b class="num">${fmtDur(allT)}</b></td><td><b class="num">${rr.length?fmtPace(pace(tot.t,tot.d)):"–"}</b></td><td colspan="4"></td></tr></tfoot>`;
+  if((!state.selRun || !runs.some(x=>x.id===state.selRun)) && runs.length) state.selRun=runs[0].id;
+  const multiP=state.actPeople.size>1;
+  $("#runsList").innerHTML=runs.map(r=>{ const on=state.selRun===r.id, isRun=r.cat==="run";
+    const main=r.distance?`<b class="num">${fmtKm(r.distance)}</b> <small>ק"מ</small>`:`<b class="num">${fmtDur(r.duration)}</b>`;
+    return `<button class="rl${on?" open":""}" data-id="${r.id}"><span class="rl-ic">${catIcon(r.cat)}</span><span class="rl-d">${fmtDate(r.date)}${multiP?` <span class="dot" style="background:${rColor(r.runner)}"></span> <span class="muted">${esc(r.runner.name)}</span>`:""}</span><span class="rl-km">${main}</span>
+      ${on?`<span class="rl-more"><span>${esc(isRun?r.kind:catName(r.cat))}</span><span>⏱ <span class="num">${fmtDur(r.duration)}</span></span>${isRun?`<span>קצב <span class="num">${fmtPace(r.pace)}</span></span>`:""}${r.avgHr?`<span>❤️ <span class="num">${r.avgHr}</span></span>`:""}<span class="rl-go">כל הנתונים והגרפים למטה ↓</span></span>`:""}</button>`; }).join("")||'<p class="muted">אין אימונים בטווח</p>';
+  document.querySelectorAll("#runsList .rl").forEach(b=>b.addEventListener("click",()=>{ state.selRun=+b.dataset.id; renderRuns(); $("#runDetail").scrollIntoView({behavior:"smooth",block:"start"}); }));
   document.querySelectorAll("#runsTable th").forEach(th=>th.addEventListener("click",()=>{ const k=th.dataset.k; state.sort = state.sort.key===k?{key:k,dir:-state.sort.dir}:{key:k,dir:k==="date"?-1:1}; renderRuns(); }));
   document.querySelectorAll("#runsTable tbody tr[data-id]").forEach(tr=>tr.addEventListener("click",()=>{ state.selRun=+tr.dataset.id; renderRuns(); $("#runDetail").scrollIntoView({behavior:"smooth",block:"start"}); }));
   if((!state.selRun || !runs.some(x=>x.id===state.selRun)) && runs.length) state.selRun=runs[0].id;
@@ -1009,12 +1047,12 @@ function stackedBars(container, items, keys, o){
 function renderSleep(){
   const con=runners.filter(r=>r.connected);
   $("#sleepCards").innerHTML=runners.map(r=>{
-    const c=rColor(r), n=nightsOf(r);
-    if(!r.connected) return `<div class="card runner-card" style="--rc:${c}"><div class="rc-top"><div class="avatar">${esc(r.name[0])}</div><div><div class="rc-name">${esc(r.name)}</div><div class="rc-status">עדיין לא מחובר</div></div></div></div>`;
-    if(!n.length) return `<div class="card runner-card" style="--rc:${c}"><div class="rc-top"><div class="avatar">${esc(r.name[0])}</div><div><div class="rc-name">${esc(r.name)}</div><div class="rc-status">אין נתוני שינה בטווח – צריך לישון עם השעון</div></div></div></div>`;
+    const c=rColor(r), n=nightsOf(r), sk=`data-key="sl-card-${r.id}" data-def="${r.id===me?0:1}"`;
+    if(!r.connected) return `<div class="card runner-card" ${sk} style="--rc:${c}"><div class="rc-top card-head"><div class="avatar">${esc(r.name[0])}</div><div><div class="rc-name">${esc(r.name)}${r.id===me?' <span class="muted" style="font-size:12px;font-weight:500">(אני)</span>':""}</div><div class="rc-status">עדיין לא מחובר</div></div></div></div>`;
+    if(!n.length) return `<div class="card runner-card" ${sk} style="--rc:${c}"><div class="rc-top card-head"><div class="avatar">${esc(r.name[0])}</div><div><div class="rc-name">${esc(r.name)}${r.id===me?' <span class="muted" style="font-size:12px;font-weight:500">(אני)</span>':""}</div><div class="rc-status">אין נתוני שינה בטווח – צריך לישון עם השעון</div></div></div></div>`;
     const avg=k=>{const v=n.filter(x=>x[k]!=null); return v.length? v.reduce((a,b)=>a+b[k],0)/v.length : null;};
     const last=n[n.length-1], deepPct=Math.round(n.reduce((a,b)=>a+(b.deep||0),0)/n.reduce((a,b)=>a+b.total,0)*100);
-    return `<div class="card runner-card" style="--rc:${c}"><div class="rc-top"><div class="avatar">${esc(r.name[0])}</div><div><div class="rc-name">${esc(r.name)}</div><div class="rc-status">לילה אחרון: <span class="num">${fmtHM(last.total)}</span>${last.score?` · ציון <span class="num">${last.score}</span>`:""}</div></div></div>
+    return `<div class="card runner-card" ${sk} style="--rc:${c}"><div class="rc-top card-head"><div class="avatar">${esc(r.name[0])}</div><div><div class="rc-name">${esc(r.name)}${r.id===me?' <span class="muted" style="font-size:12px;font-weight:500">(אני)</span>':""}</div><div class="rc-status">לילה אחרון: <span class="num">${fmtHM(last.total)}</span>${last.score?` · ציון <span class="num">${last.score}</span>`:""}</div></div></div>
       <div class="tiles">
         <div class="tile"><div class="k">ממוצע שינה</div><div class="v"><span class="num">${fmtHM(avg("total"))}</span><small>שעות</small></div></div>
         <div class="tile"><div class="k">ציון ממוצע</div><div class="v"><span class="num">${avg("score")!=null?Math.round(avg("score")):"–"}</span></div></div>
@@ -1097,12 +1135,13 @@ function renderCalendar(box, list, key){
     const races=[]; list.forEach(r=>racesOf(r).forEach(x=>{ if(isoDay(x.d)===isoDay(d)) races.push({r,x}); }));
     const plans=[]; list.forEach(r=>plannedOf(r).forEach(p=>{ if(p.date===isoDay(d) && !ev.some(e=>e.runner===r)) plans.push({r,p}); }));
     const show=ev.slice(0,3);
-    cells+=`<div class="day${d.getMonth()!==m0.getMonth()?" out":""}${isoDay(d)===today?" today":""}${key==="me"?" tap":""}" data-day="${isoDay(d)}"><span class="dnum num">${d.getDate()}</span>${show.map(x=>`<button class="ev" data-act="${x.id}" style="--ec:${multi?rColor(x.runner):"var(--surface-3)"}" title="${esc(x.runner.name)} · ${catName(x.cat)}">${catIcon(x.cat)} ${x.cat==="run"?km(x.distance).toFixed(1):Math.round(x.duration/60)+"′"}${multi?" "+esc(x.runner.name):""}</button>`).join("")}${ev.length>3?`<span class="more">+${ev.length-3}</span>`:""}${plans.slice(0,2).map(({r,p})=>`<span class="ev plan" style="--ec:${multi?rColor(r):"var(--accent)"}" title="מתוכנן: ${esc(p.title||"")}">🗓️ ${esc(p.title||"מתוכנן")}</span>`).join("")}${races.map(({r,x})=>`<span class="ev race" style="--ec:${multi?rColor(r):"var(--accent-2)"}" title="${esc(x.name)}">🏁 ${esc(x.name)}${multi?" "+esc(r.name):""}</span>`).join("")}</div>`;
+    cells+=`<div class="day${d.getMonth()!==m0.getMonth()?" out":""}${isoDay(d)===today?" today":""}${key==="me"?" tap":""}" data-day="${isoDay(d)}"><span class="dnum num">${d.getDate()}</span>${show.map(x=>`<button class="ev" data-act="${x.id}" style="--ec:${multi?rColor(x.runner):"var(--surface-3)"}" title="${esc(x.runner.name)} · ${catName(x.cat)}">${catIcon(x.cat)} ${x.cat==="run"?km(x.distance).toFixed(1):Math.round(x.duration/60)+"′"}${multi?" "+esc(x.runner.name):""}</button>`).join("")}${ev.length>3?`<span class="more">+${ev.length-3}</span>`:""}${plans.slice(0,2).map(({r,p})=>`<button class="ev plan" data-plan="${planKey(r,p)}" style="--ec:${multi?rColor(r):"var(--accent)"}" title="מתוכנן: ${esc(p.title||"")}">🗓️ ${esc(p.title||"מתוכנן")}</button>`).join("")}${races.map(({r,x})=>`<span class="ev race" style="--ec:${multi?rColor(r):"var(--accent-2)"}" title="${esc(x.name)}">🏁 ${esc(x.name)}${multi?" "+esc(r.name):""}</span>`).join("")}</div>`;
   }
   box.innerHTML=`<div class="cal-head"><button class="cal-nav" data-d="-1" aria-label="חודש קודם">›</button><b>${MONTHS[m0.getMonth()]} ${m0.getFullYear()}</b><button class="cal-nav" data-d="1" aria-label="חודש הבא">‹</button></div>
     <div class="cal">${dayNames.map(n=>`<div class="dn">${n}</div>`).join("")}${cells}</div>`;
   box.querySelectorAll(".cal-nav").forEach(b=>b.addEventListener("click",()=>{ const m=state.cal[key]; state.cal[key]=new Date(m.getFullYear(), m.getMonth()+(+b.dataset.d), 1); renderCalendar(box,list,key); }));
   box.querySelectorAll(".ev[data-act]").forEach(b=>b.addEventListener("click",e=>{ e.stopPropagation(); openRun(+b.dataset.act); }));
+  box.querySelectorAll(".ev.plan[data-plan]").forEach(b=>b.addEventListener("click",e=>{ e.stopPropagation(); openPlan(b.dataset.plan); }));
   if(key==="me") box.querySelectorAll(".day.tap").forEach(c=>c.addEventListener("click",()=>openDayMenu(c.dataset.day)));
 }
 
@@ -1114,12 +1153,12 @@ function leaderboard(){
   const rows=runners.filter(r=>r.connected).map(r=>{ const c0=kmByCat(r,0), c1=kmByCat(r,1);
     const [f,t]=win7(0), xs=allActs.filter(x=>x.runner===r && x.date>f && x.date<=t);
     return {r,run:c0.run||0,other:sumV(c0)-(c0.run||0),oc:c0,tot:sumV(c0),totPrev:sumV(c1),n:xs.length,min:Math.round(xs.reduce((a,b)=>a+b.duration,0)/60),L:loadOf(r)}; }).sort((a,b)=>b.tot-a.tot);
-  $("#leadDesc").textContent="7 הימים האחרונים · מדורג לפי סה\"כ ק\"מ (ריצה + כדורגל + כל פעילות אחרת עם מרחק)";
-  $("#leadTable").innerHTML=`<table class="lead rt"><thead><tr><th class="nosort">#</th><th class="nosort">שם</th><th class="nosort">סה"כ ק"מ</th><th class="nosort">🏃 ריצה</th><th class="nosort">פעילויות אחרות</th><th class="nosort">שינוי מהשבוע הקודם</th><th class="nosort">אימונים</th><th class="nosort">דקות</th><th class="nosort">עומס ריצה</th></tr></thead><tbody style="cursor:default">${rows.map((x,i)=>{
-      const diff=x.tot-x.totPrev, oth=Object.keys(x.oc).filter(k=>k!=="run").map(k=>`${catIcon(k)} ${x.oc[k].toFixed(1)}`).join(" · ");
-      return `<tr style="cursor:default"><td>${["🥇","🥈","🥉"][i]||i+1}</td><td><span class="dot" style="background:${rColor(x.r)};margin-inline-end:6px"></span>${esc(x.r.name)}</td><td class="num"><b>${x.tot.toFixed(1)}</b></td>
-        <td class="num">${x.run.toFixed(1)}</td><td class="num">${oth||'<span class="muted">–</span>'}</td><td class="num">${diff>=0?"▲":"▼"} ${Math.abs(diff).toFixed(1)}</td>
-        <td class="num">${x.n}</td><td class="num">${x.min}</td><td>${x.L?`${x.L.icon} <span class="muted">${x.L.short}</span>`:'<span class="muted">–</span>'}</td></tr>`; }).join("")||'<tr><td colspan="9" class="muted">אין רצים מחוברים</td></tr>'}</tbody></table>`;
+  $("#leadDesc").textContent="ק\"מ ב-7 הימים האחרונים · לחיצה על שם לפירוט";
+  $("#leadTable").innerHTML=`<div class="lead2">${rows.map((x,i)=>{
+      const diff=x.tot-x.totPrev, oth=Object.keys(x.oc).filter(k=>k!=="run").map(k=>`${catIcon(k)} <span class="num">${x.oc[k].toFixed(1)}</span>`).join(" · ");
+      return `<div class="lrow${x.r.id===me?" me":""}"><button class="lhead" aria-expanded="false"><span class="lrank">${["🥇","🥈","🥉"][i]||i+1}</span><span class="dot" style="background:${rColor(x.r)}"></span><span class="lname">${esc(x.r.name)}</span><span class="lkm"><b class="num">${x.tot.toFixed(1)}</b> <small class="muted">ק"מ</small></span><span class="lchev">⌄</span></button>
+        <div class="ldet"><div><span>🏃 ריצה</span><b class="num">${x.run.toFixed(1)}</b></div><div><span>פעילויות אחרות</span><b>${oth||"–"}</b></div><div><span>מול 7 הימים שלפני</span><b class="num">${diff>=0?"▲":"▼"} ${Math.abs(diff).toFixed(1)}</b></div><div><span>אימונים</span><b class="num">${x.n}</b></div><div><span>דקות אימון</span><b class="num">${x.min}</b></div><div><span>עומס</span><b>${x.L?`${x.L.icon} ${x.L.short}`:"–"}</b></div></div></div>`; }).join("")||'<p class="muted">אין רצים מחוברים</p>'}</div>`;
+  $("#leadTable").querySelectorAll(".lhead").forEach(b=>b.addEventListener("click",()=>{ const open=b.getAttribute("aria-expanded")!=="true"; b.setAttribute("aria-expanded",open); b.parentElement.classList.toggle("open",open); }));
 }
 
 /* ---------- WHO AM I ---------- */
@@ -1164,7 +1203,7 @@ function renderHome(){
   const doneW=allActs.filter(x=>x.runner===r && x.date>=ws && x.date<new Date(+ws+7*864e5));
   const items=[];
   days.forEach(d=>{ const iso=isoDay(d), dn=doneW.filter(x=>isoDay(x.date)===iso), pl=plan.filter(p=>p.date===iso);
-    pl.forEach((p,i)=>items.push({d, title:p.title||"אימון מתוכנן", meta:p.pending?"נשלח לשעון…":"מתוכנן", done:!!dn[i], act:dn[i]}));
+    pl.forEach((p,i)=>items.push({d, title:p.title||"אימון מתוכנן", meta:p.pending?"נשלח לשעון…":"מתוכנן · לחץ לשינוי או מחיקה", done:!!dn[i], act:dn[i], plan:dn[i]?null:planKey(r,p)}));
     dn.slice(pl.length).forEach(x=>items.push({d, title:x.cat==="run"?"ריצה "+x.kind:catName(x.cat), meta:x.cat==="run"?`${km(x.distance).toFixed(1)} ק"מ · ${fmtPace(x.pace)}`:fmtDur(x.duration), done:true, act:x})); });
   const nDone=items.filter(i=>i.done).length, nAll=items.length;
   const lastOut=allRuns.find(x=>x.runner===r && x.route && x.route.length>1);
@@ -1205,7 +1244,7 @@ function renderHome(){
     </div>
     <div class="card" data-key="h-week"><div class="card-head"><div><h2>האימונים שלי השבוע</h2><p class="desc num">${fmtDateShort(ws)}–${fmtDateShort(days[6])}</p></div><button class="chip" aria-pressed="true" id="hWeekAdd">＋ אימון</button></div>
       <div style="display:flex;gap:16px;align-items:center;margin-bottom:12px">${nAll?ringSvg(nDone/nAll,"var(--accent)"):""}<div><div style="font-size:26px;font-weight:800" class="num">${km(allRuns.filter(x=>x.runner===r&&x.date>=ws).reduce((a,b)=>a+b.distance,0)).toFixed(1)}<small class="muted" style="font-size:13px;font-weight:500"> ק"מ</small></div><div class="muted" style="font-size:12.5px">${nAll? `${nDone} מתוך ${nAll} בוצעו`:"אין אימונים השבוע"}</div></div></div>
-      <div class="wk-list">${items.map(it=>`<div class="wk ${it.done?"done":"todo"}${isoDay(it.d)===isoDay(new Date())?" today":""}" ${it.act?`data-act="${it.act.id}" style="cursor:pointer"`:""}><div class="wd">${dayNames[it.d.getDay()]}<b class="num">${it.d.getDate()}</b></div><div><div class="wt">${esc(it.title)}</div><div class="wm">${esc(it.meta)}</div></div><div class="chk">${it.done?"✓":""}</div></div>`).join("")||'<p class="muted" style="margin:0">אימונים שתשבץ בגרמין יופיעו כאן</p>'}</div>
+      <div class="wk-list">${items.map(it=>`<div class="wk ${it.done?"done":"todo"}${isoDay(it.d)===isoDay(new Date())?" today":""}" ${it.act?`data-act="${it.act.id}" style="cursor:pointer"`:it.plan?`data-plan="${it.plan}" style="cursor:pointer"`:""}><div class="wd">${dayNames[it.d.getDay()]}<b class="num">${it.d.getDate()}</b></div><div><div class="wt">${esc(it.title)}</div><div class="wm">${esc(it.meta)}</div></div><div class="chk">${it.done?"✓":""}</div></div>`).join("")||'<p class="muted" style="margin:0">אימונים שתשבץ בגרמין יופיעו כאן</p>'}</div>
     </div>
     <div class="card" data-key="h-map"><div class="card-head"><div><h2>הריצה האחרונה בחוץ</h2><p class="desc">${lastOut?fmtDate(lastOut.date):""}</p></div></div>
       ${lastOut?`<div class="map" id="homeMap"></div><div class="maprow"><div>מרחק<b class="num">${fmtKm(lastOut.distance)}</b></div><div>זמן<b class="num">${fmtDur(lastOut.duration)}</b></div><div>קצב<b class="num">${fmtPace(lastOut.pace)}</b></div><div>דופק<b class="num">${lastOut.avgHr??"–"}</b></div></div>`:'<p class="muted">אין עדיין ריצה עם GPS</p>'}
@@ -1216,6 +1255,7 @@ function renderHome(){
     <div class="card span2" data-key="h-recent"><div class="card-head"><div><h2>אימונים אחרונים</h2></div></div><div class="recent" style="margin:0">${allActs.filter(x=>x.runner===r).slice(0,6).map(x=>`<button class="ract" data-act="${x.id}"><span class="ic">${catIcon(x.cat)}</span><span><b>${x.cat==="run"?esc(x.kind):catName(x.cat)}</b> <span class="muted">· ${fmtDate(x.date)}</span></span><span class="muted">${x.cat==="run"?`<span class="num">${fmtKm(x.distance)}</span> ק"מ · <span class="num">${fmtPace(x.pace)}</span>`:`<span class="num">${fmtDur(x.duration)}</span>`}</span></button>`).join("")}</div></div>
   </div>`;
   box.querySelectorAll("[data-act]").forEach(b=>b.addEventListener("click",()=>openRun(+b.dataset.act)));
+  box.querySelectorAll(".wk[data-plan]").forEach(b=>b.addEventListener("click",()=>openPlan(b.dataset.plan)));
   const px=$("#prX"); if(px) px.addEventListener("click",()=>{ try{ localStorage.setItem("md-pr-seen",JSON.stringify(dismissed.concat(showPR.map(([k,v])=>k+v.date)))); }catch(e){} renderHome(); });
   $("#loadKpi").addEventListener("click",()=>openLoadPop($("#loadKpi")));
   renderCalendar($("#calMe"),[r],"me");
@@ -1259,7 +1299,7 @@ function openLoadPop(anchor){
 let collapsed={}; try{ collapsed=JSON.parse(localStorage.getItem("md-collapsed")||"{}"); }catch(e){}
 function setupCollapse(root){
   root.querySelectorAll(".card[data-key]").forEach(c=>{
-    const k=c.dataset.key; c.classList.toggle("collapsed",!!collapsed[k]);
+    const k=c.dataset.key; if(!(k in collapsed) && c.dataset.def==="1") collapsed[k]=true; c.classList.toggle("collapsed",!!collapsed[k]);
     if(c.querySelector(":scope > .minbtn")) { c.querySelector(":scope > .minbtn").textContent=collapsed[k]?"+":"−"; return; }
     const b=document.createElement("button"); b.className="minbtn"; b.textContent=collapsed[k]?"+":"−"; b.title="מזער / הרחב"; b.setAttribute("aria-label","מזער או הרחב");
     b.addEventListener("click",e=>{ e.stopPropagation(); collapsed[k]=!collapsed[k]; try{localStorage.setItem("md-collapsed",JSON.stringify(collapsed));}catch(err){} c.classList.toggle("collapsed",collapsed[k]); b.textContent=collapsed[k]?"+":"−"; if(!collapsed[k]) renderAll(); });
@@ -1344,15 +1384,36 @@ function openSheet(html){ closeSheet(); const o=document.createElement("div"); o
   o.addEventListener("click",e=>{ if(e.target===o) closeSheet(); }); o.querySelector(".sheet-x").addEventListener("click",closeSheet); requestAnimationFrame(()=>o.classList.add("in")); return o.querySelector(".sheet"); }
 function closeSheet(){ document.querySelectorAll(".sheet-wrap").forEach(e=>e.remove()); }
 const b64=o=>btoa(unescape(encodeURIComponent(JSON.stringify(o))));
-let pending={workouts:[],races:[],removed:[]}; try{ pending=Object.assign(pending,JSON.parse(localStorage.getItem("md-pending")||"{}")); }catch(e){}
+let pending={workouts:[],races:[],removed:[],removedPlans:[]}; try{ pending=Object.assign(pending,JSON.parse(localStorage.getItem("md-pending")||"{}")); }catch(e){}
 function savePending(){ try{ localStorage.setItem("md-pending",JSON.stringify(pending)); }catch(e){} }
 /* forget pending items once the real data has them (or after 2 days) */
 (function(){ const old=Date.now()-2*864e5;
   pending.workouts=pending.workouts.filter(p=>p.at>old && !((runners.find(r=>r.id===p.runner)||{}).planned||[]).some(x=>x.date===p.date && x.title===p.title));
   pending.races=pending.races.filter(p=>p.at>old && !((D.races||{})[p.runner]||[]).some(x=>x.date===p.date && x.name===p.name));
+  pending.removedPlans=(pending.removedPlans||[]).filter(p=>p.at>old && ((runners.find(r=>r.id===p.runner)||{}).planned||[]).some(x=>String(x.scheduleId)===String(p.scheduleId)));
   pending.removed=pending.removed.filter(p=>p.at>old && ((D.races||{})[p.runner]||[]).some(x=>x.date===p.date && x.name===p.name));
   savePending(); })();
-function plannedOf(r){ return (r.planned||[]).concat(pending.workouts.filter(p=>p.runner===r.id).map(p=>({date:p.date,title:p.title,pending:true}))); }
+const PLANS={};
+function planKey(r,p){ const k=r.id+"|"+p.date+"|"+(p.scheduleId||p.title); PLANS[k]={r,p}; return encodeURIComponent(k); }
+function plannedOf(r){ const gone=(pending.removedPlans||[]).filter(x=>x.runner===r.id).map(x=>String(x.scheduleId));
+  return (r.planned||[]).filter(p=>!gone.includes(String(p.scheduleId))).concat(pending.workouts.filter(p=>p.runner===r.id).map(p=>({date:p.date,title:p.title,pending:true}))); }
+function openPlan(enc){
+  const it=PLANS[decodeURIComponent(enc)]; if(!it) return; const {r,p}=it, d=parseD(p.date+" 12:00"), mine=r.id===me, ids=p.scheduleId&&p.workoutId;
+  const s=openSheet(`<h3>🗓️ ${esc(p.title||"אימון מתוכנן")}</h3><p class="muted">${esc(r.name)} · יום ${DAYS_FULL[d.getDay()]} <span class="num">${fmtDateShort(d)}</span></p>
+    ${!mine?'<p class="muted">רק המתאמן עצמו יכול לשנות את האימונים שלו.</p>'
+    : (p.pending||!ids)?'<p>האימון עוד בדרך לגרמין. אפשר יהיה לשנות או למחוק אותו בעוד כמה דקות, אחרי שהנתונים יתעדכנו.</p>'
+    : `<button class="btn-main" id="plEdit">✏️ שנה אימון</button><button class="btn-sec" id="plDel">🗑 מחק מהלוח ומהשעון</button>`}`);
+  if(!mine||p.pending||!ids) return;
+  s.querySelector("#plEdit").addEventListener("click",()=>openWorkoutBuilder(p.date,{name:p.title,replace:{scheduleId:p.scheduleId,workoutId:p.workoutId}}));
+  const del=s.querySelector("#plDel");
+  del.addEventListener("click",async()=>{
+    if(!del.dataset.armed){ del.dataset.armed=1; del.textContent="בטוח? לחץ שוב כדי למחוק"; del.style.background="var(--critical)"; del.style.color="#fff"; return; }
+    del.disabled=true; del.textContent="מוחק…";
+    const ok=await api("workout", r.id, {op:"delete",scheduleId:p.scheduleId,workoutId:p.workoutId});
+    if(ok){ (pending.removedPlans=pending.removedPlans||[]).push({runner:r.id,scheduleId:p.scheduleId,at:Date.now()}); savePending(); closeSheet(); renderAll(); toast("🗑 האימון נמחק. מהשעון הוא יירד בסנכרון הבא"); }
+    else { del.disabled=false; del.textContent="🗑 מחק מהלוח ומהשעון"; }
+  });
+}
 
 async function askPassword(){
   return new Promise(res=>{
@@ -1397,7 +1458,9 @@ const TEMPLATES={
   long:{label:"🔵 ארוכה",name:"ריצה ארוכה"},
 };
 function workoutForm(t, P){
-  const pace=(id,v)=>`<div class="pace"><input class="finp num" inputmode="numeric" id="${id}A" value="${s2p(v[0])}" placeholder="4:30"><span>–</span><input class="finp num" inputmode="numeric" id="${id}B" value="${s2p(v[1])}" placeholder="4:45"></div>`;
+  const mm=s=>s?String(Math.floor(s/60)):"", ss=s=>s?String(Math.round(s%60)).padStart(2,"0"):"";
+  const box=(id,s,ph)=>`<div class="finp ptime" dir="ltr"><input class="num" inputmode="numeric" pattern="[0-9]*" maxlength="2" id="${id}m" value="${mm(s)}" placeholder="${ph[0]}" aria-label="דקות"><span>:</span><input class="num" inputmode="numeric" pattern="[0-9]*" maxlength="2" id="${id}s" value="${ss(s)}" placeholder="${ph[1]}" aria-label="שניות"></div>`;
+  const pace=(id,v)=>`<div class="pace">${box(id+"A",v[0],["4","30"])}<span>–</span>${box(id+"B",v[1],["4","45"])}</div>`;
   if(t==="interval") return `
     <div class="frow"><label>חימום (דק׳)</label><input class="finp num" type="number" id="wWarm" value="10" min="0" max="60"></div>
     <div class="frow"><label>חזרות</label><input class="finp num" type="number" id="wReps" value="6" min="1" max="30"></div>
@@ -1414,7 +1477,8 @@ function workoutForm(t, P){
 }
 function readWorkout(s,t){
   const v=id=>{ const e=s.querySelector("#"+id); return e? e.value : null; };
-  const pace=()=>{ const a=p2s(v("wPA")), b=p2s(v("wPB")); return a&&b? [a,b] : null; };
+  const tm=id=>{ const m=v(id+"m"), x=v(id+"s"); if(!m && !x) return null; const sec=(+m||0)*60+Math.min(59,+x||0); return sec>0?sec:null; };
+  const pace=()=>{ let a=tm("wPA"), b=tm("wPB"); if(!a||!b) return null; if(a>b) [a,b]=[b,a]; return [a,b]; };
   const steps=[], warm=+v("wWarm")||0, cool=+v("wCool")||0;
   if(warm) steps.push({kind:"warmup",by:"time",value:warm*60});
   if(t==="interval"){
@@ -1430,27 +1494,39 @@ function describe(steps){
   return steps.map(s=>{ if(s.kind==="repeat"){ const r=s.steps[0], rc=s.steps[1]; return `${s.times}×${r.by==="distance"?r.value+" מ׳":r.value+" שנ׳"}${r.pace?` ב-${s2p(r.pace[0])}–${s2p(r.pace[1])}`:""}${rc?` · מנוחה ${rc.value} שנ׳`:""}`; }
     const n={warmup:"חימום",cooldown:"שחרור",run:"ריצה"}[s.kind]; return `${n} ${s.by==="distance"?(s.value/1000)+" ק\"מ":Math.round(s.value/60)+" דק׳"}${s.pace?` ב-${s2p(s.pace[0])}–${s2p(s.pace[1])}`:""}`; }).join(" ← ");
 }
-function openWorkoutBuilder(dateIso){
+function openWorkoutBuilder(dateIso, opts){ opts=opts||{};
   const r=meRunner(); if(!r){ openPicker(); return; }
   if(!r.connected){ toast("קודם צריך לחבר את הגרמין שלך","err"); return; }
   const P=defaultPaces(r); let t="easy";
-  const s=openSheet(`<h3>אימון חדש לשעון של ${esc(r.name)}</h3>
+  const s=openSheet(`<h3>${opts.replace?"שינוי אימון":"אימון חדש"} לשעון של ${esc(r.name)}</h3>${opts.replace?'<p class="muted" style="margin:4px 0 0">האימון הקודם יוחלף בזה</p>':""}
     <div class="chips" id="wTypes" style="margin:10px 0 14px">${Object.entries(TEMPLATES).map(([k,v])=>`<button class="chip" data-t="${k}" aria-pressed="${k===t}">${v.label}</button>`).join("")}</div>
     <div class="frow"><label>תאריך</label><input class="finp" type="date" id="wDate" value="${dateIso||isoDay(new Date())}"></div>
-    <div class="frow"><label>שם</label><input class="finp" id="wName" value="${TEMPLATES[t].name}" maxlength="60"></div>
+    <div class="frow"><label>שם</label><input class="finp" id="wName" value="${esc(opts.name||TEMPLATES[t].name)}" maxlength="60"></div>
     <div id="wForm">${workoutForm(t,P)}</div>
     <div class="wsum" id="wSum"></div>
     <button class="btn-main" id="wSend">⌚ שלח לשעון</button>
     <p class="muted" style="font-size:12px;margin:8px 0 0;text-align:center">הקצבים המוצעים מחושבים מהתחזית שלך ל-10 ק"מ</p>`);
   const upd=()=>{ const st=readWorkout(s,t); s.querySelector("#wSum").textContent= st? describe(st) : "חסרים פרטים"; };
   s.querySelectorAll("#wTypes .chip").forEach(b=>b.addEventListener("click",()=>{ t=b.dataset.t; s.querySelectorAll("#wTypes .chip").forEach(x=>x.setAttribute("aria-pressed",x===b)); s.querySelector("#wName").value=TEMPLATES[t].name; s.querySelector("#wForm").innerHTML=workoutForm(t,P); upd(); }));
+  /* mm : ss boxes – the colon is fixed; typing jumps between minutes and seconds */
+  s.addEventListener("input",e=>{ const el=e.target; if(!el.closest||!el.closest(".ptime")) return;
+    el.value=el.value.replace(/\D/g,"").slice(0,2);
+    const isMin=el.id.endsWith("m"), all=[...s.querySelectorAll(".ptime input")], i=all.indexOf(el);
+    if(!isMin && +el.value>59) el.value="59";
+    if(isMin && (el.value.length===2 || (el.value.length===1 && +el.value>=2))) { all[i+1].focus(); all[i+1].select(); }
+    else if(!isMin && el.value.length===2 && all[i+1]) { all[i+1].focus(); all[i+1].select(); } },true);
+  s.addEventListener("keydown",e=>{ const el=e.target; if(e.key!=="Backspace"||!el.closest||!el.closest(".ptime")||el.value!==""||!el.id.endsWith("s")) return;
+    const m=el.parentElement.querySelector("input"); e.preventDefault(); m.focus(); m.value=m.value.slice(0,-1); upd(); });
+  s.addEventListener("focusin",e=>{ if(e.target.closest&&e.target.closest(".ptime")) e.target.select(); });
+  s.addEventListener("focusout",e=>{ const el=e.target; if(el.closest&&el.closest(".ptime")&&el.id.endsWith("s")&&el.value.length===1) el.value=el.value.padStart(2,"0"); });
   s.addEventListener("input",upd); upd();
   s.querySelector("#wSend").addEventListener("click",async()=>{
     const steps=readWorkout(s,t), date=s.querySelector("#wDate").value, name=s.querySelector("#wName").value.trim()||TEMPLATES[t].name;
     if(!steps||!date){ toast("חסרים פרטים באימון","err"); return; }
     const btn=s.querySelector("#wSend"); btn.disabled=true; btn.textContent="שולח…";
-    const ok=await api("workout", r.id, {date,name,steps});
-    if(ok){ pending.workouts.push({runner:r.id,date,title:name,at:Date.now()}); savePending(); closeSheet(); renderAll();
+    const body={date,name,steps}; if(opts.replace) body.replace=opts.replace;
+    const ok=await api("workout", r.id, body);
+    if(ok){ pending.workouts.push({runner:r.id,date,title:name,at:Date.now()}); if(opts.replace) (pending.removedPlans=pending.removedPlans||[]).push({runner:r.id,scheduleId:opts.replace.scheduleId,at:Date.now()}); savePending(); closeSheet(); renderAll();
       toast(`✓ "${esc(name)}" נשלח. יופיע בשעון אחרי סנכרון, ובלוח תוך כמה דקות`); }
     else { btn.disabled=false; btn.textContent="⌚ שלח לשעון"; }
   });

@@ -264,15 +264,16 @@ def route_for(g, aid, cache):
 
 
 def planned_for(g, today):
-    """Workouts scheduled on the Garmin calendar, this month and next."""
+    """Workouts scheduled on the Garmin calendar (last week to two months ahead)."""
+    start = (today - dt.timedelta(days=7)).isoformat()
+    end = (today + dt.timedelta(days=60)).isoformat()
+    q = {"query": f'query{{workoutScheduleSummariesScalar(startDate:"{start}", endDate:"{end}")}}'}
+    raw = call(g.query_garmin_graphql, q) or {}
     out = []
-    for i in range(2):
-        y, m = today.year + (today.month - 1 + i) // 12, (today.month - 1 + i) % 12
-        raw = call(g.connectapi, f"/calendar-service/year/{y}/month/{m}")
-        for it in (raw or {}).get("calendarItems", []) or []:
-            if it.get("itemType") == "workout":
-                out.append({"date": it.get("date"), "title": it.get("title"),
-                            "workoutId": it.get("workoutId"), "sport": (it.get("sportTypeKey") or "")})
+    for it in ((raw.get("data") or {}).get("workoutScheduleSummariesScalar") or []):
+        out.append({"date": it.get("scheduleDate"), "title": it.get("workoutName"),
+                    "scheduleId": it.get("scheduledWorkoutId"), "workoutId": it.get("workoutId"),
+                    "done": it.get("associatedActivityId") is not None})
     return out
 
 
