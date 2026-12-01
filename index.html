@@ -356,6 +356,18 @@ tbody tr.sel td{background:var(--accent-soft)}
 }
 
 /* ================= redesign layer ================= */
+.dml{display:flex;flex-direction:column;border-top:1px solid var(--border);margin-top:10px}
+.dmi{all:unset;box-sizing:border-box;width:100%;cursor:pointer;display:grid;grid-template-columns:28px 1fr auto;gap:10px;align-items:center;padding:12px 2px;border-bottom:1px solid var(--border)}
+div.dmi{cursor:default}
+.dmi b{font-weight:600}
+.dmi .muted{font-size:12.5px}
+.dmic{color:var(--text-secondary);display:grid;place-items:center}
+.dmi>.ico{color:var(--text-tertiary);transform:rotate(-90deg)}
+.steps{margin:6px 0 0;padding-inline-start:20px;color:var(--text-secondary);font-size:13.5px;line-height:1.6}
+.perr{color:var(--critical);font-size:13.5px;margin:8px 0 0}
+.pw{display:grid;grid-template-columns:22px 1fr;gap:8px;align-items:start;padding:10px 2px;border-bottom:1px solid var(--border);cursor:pointer}
+.pw input{margin-top:3px;width:18px;height:18px;accent-color:var(--ink)}
+.pwd{font-size:12px;line-height:1.5}
 .sech{font-size:17px;font-weight:600;margin:30px 2px 12px}
 .plist{border-top:1px solid var(--border)}
 .prow{all:unset;cursor:pointer;box-sizing:border-box;width:100%;display:grid;grid-template-columns:12px 1fr auto 18px;gap:12px;align-items:center;padding:13px 2px;border-bottom:1px solid var(--border)}
@@ -1500,7 +1512,7 @@ function renderHome(){
     <div class="card" data-key="h-map"><div class="card-head"><div><h2>הריצה האחרונה בחוץ</h2><p class="desc">${lastOut?fmtDate(lastOut.date):""}</p></div></div>
       ${lastOut?`<div class="map" id="homeMap"></div><div class="maprow"><div>מרחק<b class="num">${fmtKm(lastOut.distance)}</b></div><div>זמן<b class="num">${fmtDur(lastOut.duration)}</b></div><div>קצב<b class="num">${fmtPace(lastOut.pace)}</b></div><div>דופק<b class="num">${lastOut.avgHr??"–"}</b></div></div>`:'<p class="muted">אין עדיין ריצה עם GPS</p>'}
     </div>
-    <div class="card span2" data-key="h-cal"><div class="card-head"><div><h2>לוח השנה שלי</h2><p class="desc">לחיצה על יום מוסיפה אימון או מרוץ. מקווקו: מתוכנן</p></div><div class="chips"><button class="chip" aria-pressed="true" id="hAddW">${ico("plus")} אימון</button><button class="chip" aria-pressed="false" id="hRaces">${ico("flag")} מרוצים</button></div></div><div id="calMe"></div></div>
+    <div class="card span2" data-key="h-cal"><div class="card-head"><div><h2>לוח השנה שלי</h2><p class="desc">לחיצה על יום מציגה מה יש בו, ומשם אפשר לערוך, למחוק או להוסיף. מקווקו: מתוכנן</p></div><div class="chips"><button class="chip" aria-pressed="true" id="hAddW">${ico("plus")} אימון</button><button class="chip" aria-pressed="false" id="hRaces">${ico("flag")} מרוצים</button><button class="chip" aria-pressed="false" id="hPlan">${ico("list")} הדבק תוכנית</button></div></div><div id="calMe"></div></div>
     <div class="card" data-key="h-weekly"><div class="card-head"><div><h2>ק"מ בשבוע</h2><p class="desc">16 השבועות האחרונים</p></div></div><div class="chart" id="chHomeWeekly"></div></div>
     <div class="card" data-key="h-pace"><div class="card-head"><div><h2>הקצב שלי</h2><p class="desc">למעלה = מהיר יותר</p></div></div><div class="chart" id="chHomePace"></div></div>
     <div class="card span2" data-key="h-recent"><div class="card-head"><div><h2>אימונים אחרונים</h2></div></div><div class="recent" style="margin:0">${allActs.filter(x=>x.runner===r).slice(0,6).map(x=>`<button class="ract" data-act="${x.id}"><span class="ic">${catIcon(x.cat)}</span><span><b>${x.cat==="run"?esc(x.kind):catName(x.cat)}</b> <span class="muted">${fmtDate(x.date)}</span></span><span class="muted">${x.cat==="run"?`<span class="num">${fmtKm(x.distance)}</span> ק"מ · <span class="num">${fmtPace(x.pace)}</span>`:`<span class="num">${fmtDur(x.duration)}</span>`}</span></button>`).join("")}</div></div>
@@ -1511,7 +1523,7 @@ function renderHome(){
   $("#loadKpi").addEventListener("click",()=>openLoadPop($("#loadKpi")));
   $("#rankKpi").addEventListener("click",()=>{ goTab("overview"); setTimeout(()=>$("#leadCard").scrollIntoView({behavior:"smooth",block:"start"}),60); });
   renderCalendar($("#calMe"),[r],"me");
-  $("#hAddW").addEventListener("click",()=>openWorkoutBuilder()); $("#hRaces").addEventListener("click",()=>openRaces());
+  $("#hAddW").addEventListener("click",()=>openWorkoutBuilder()); $("#hRaces").addEventListener("click",()=>openRaces()); $("#hPlan").addEventListener("click",()=>openPlanImport());
   const wa=$("#hWeekAdd"); if(wa) wa.addEventListener("click",()=>openWorkoutBuilder());
   const weeks=weeksList().length>=16? weeksList().slice(-16) : (()=>{const out=[]; for(let i=15;i>=0;i--){const d=weekStart(refDate); d.setDate(d.getDate()-7*i); out.push(d);} return out;})();
   barChart($("#chHomeWeekly"),weeks.map(fmtDateShort),[{name:r.name,color:c,values:weeks.map(w=>weekKmOf(r,w))}],{yFmt:v=>+(+v).toFixed(1),labelMax:true,tipHead:i=>"שבוע מ-"+fmtDateShort(weeks[i])});
@@ -1841,20 +1853,121 @@ function openRaces(dateIso){
     const ok=await api("race", r.id, {op:"add",race});
     if(ok){ pending.races.push({runner:r.id,name,date,km:kmSel,prep:prep||undefined,at:Date.now()}); savePending(); closeSheet(); renderAll(); toast("המרוץ נוסף"); }
   });
-  s.querySelectorAll(".rdel").forEach(b=>b.addEventListener("click",async()=>{
-    if(!confirmInline(b)) return;
-    const ok=await api("race", r.id, {op:"delete",race:{name:b.dataset.n,date:b.dataset.d}});
-    if(ok){ pending.races=pending.races.filter(p=>!(p.runner===r.id&&p.name===b.dataset.n&&p.date===b.dataset.d)); pending.removed.push({runner:r.id,name:b.dataset.n,date:b.dataset.d,at:Date.now()}); savePending(); closeSheet(); renderAll(); toast("המרוץ נמחק"); }
-  }));
+  s.querySelectorAll(".rdel").forEach(b=>b.addEventListener("click",()=>{ if(!confirmInline(b)) return; deleteRace(r,b.dataset.n,b.dataset.d); }));
 }
 /* two-tap delete instead of a browser dialog */
 function confirmInline(b){ if(b.dataset.armed) return true; b.dataset.armed=1; b.textContent="למחוק?"; b.classList.add("armed"); setTimeout(()=>{ if(b.isConnected){ delete b.dataset.armed; b.innerHTML=ico("trash"); b.classList.remove("armed"); } },3000); return false; }
+/* ---------- paste a 2-week plan made with an AI chat ---------- */
+const PLAN_PROMPT=`תמיר את תוכנית האימונים לשבועיים הקרובים לפורמט JSON בדיוק כמו בדוגמה, בלי שום טקסט לפני או אחרי.
+כללים:
+- date בפורמט YYYY-MM-DD. כל התאריכים בטווח של 14 יום לכל היותר.
+- רק אימוני ריצה. ימי מנוחה, כוח או אימונים שאינם ריצה לא נכנסים.
+- type אחד מ: warmup (חימום), run (ריצה), rest (מנוחה בין חזרות), cooldown (שחרור), repeat (חזרות).
+- לכל שלב בדיוק אחד מ: km או m (מרחק), min או sec (זמן). למנוחה עד ירידת דופק: hr_below.
+- pace בדקות לק"מ, טווח "מהיר-איטי" כמו "5:40-6:05" או קצב אחד "4:30". אפשר להשמיט.
+- repeat מכיל times ורשימת steps (למשל ריצה + מנוחה, או קטעי פארטלק לפי זמן).
+- name קצר בעברית, עד 40 תווים.
+דוגמה:
+{"workouts":[
+ {"date":"2026-12-07","name":"ריצה קלה","steps":[{"type":"run","km":8,"pace":"5:40-6:05"}]},
+ {"date":"2026-12-09","name":"אינטרוולים 6x800","steps":[
+   {"type":"warmup","km":2,"pace":"6:00"},
+   {"type":"repeat","times":6,"steps":[{"type":"run","m":800,"pace":"4:10-4:20"},{"type":"rest","sec":90}]},
+   {"type":"cooldown","min":10}]},
+ {"date":"2026-12-11","name":"פארטלק","steps":[
+   {"type":"warmup","min":10},
+   {"type":"repeat","times":8,"steps":[{"type":"run","min":2,"pace":"4:20"},{"type":"run","min":1,"pace":"6:00"}]},
+   {"type":"cooldown","min":10}]}
+]}
+התוכנית:
+`;
+function parsePace(t){ if(t==null||t==="") return null; const m=String(t).replace(/\s/g,"").match(/^(\d{1,2}):(\d{2})(?:[-–](\d{1,2}):(\d{2}))?$/); if(!m) throw "קצב לא תקין: "+t;
+  let a=+m[1]*60+(+m[2]), b=m[3]!=null? +m[3]*60+(+m[4]) : null; if(b==null){ b=a+5; a=a-5; } if(a>b) [a,b]=[b,a]; if(a<150||b>900) throw "קצב לא הגיוני: "+t; return [a,b]; }
+function planStep(x, depth){
+  if(!x||typeof x!=="object") throw "שלב לא תקין";
+  const t=String(x.type||"").toLowerCase();
+  if(t==="repeat"){ if(depth) throw "חזרות בתוך חזרות לא נתמכות"; const n=Math.round(+x.times); if(!(n>=1&&n<=50)) throw "מספר חזרות לא תקין";
+    const st=(x.steps||[]).map(y=>planStep(y,1)); if(!st.length||st.length>10) throw "חזרות בלי שלבים"; return {kind:"repeat",times:n,steps:st}; }
+  const kind={warmup:"warmup",run:"run",rest:"recovery",recovery:"recovery",cooldown:"cooldown"}[t]; if(!kind) throw "סוג שלב לא מוכר: "+x.type;
+  let by,value;
+  if(x.km!=null){ by="distance"; value=Math.round(+x.km*1000); }
+  else if(x.m!=null){ by="distance"; value=Math.round(+x.m); }
+  else if(x.min!=null){ by="time"; value=Math.round(+x.min*60); }
+  else if(x.sec!=null){ by="time"; value=Math.round(+x.sec); }
+  else if(x.hr_below!=null && kind==="recovery"){ by="hr"; value=Math.round(+x.hr_below); if(!(value>=80&&value<=190)) throw "דופק לא תקין"; }
+  else throw "לשלב חסר מרחק או זמן";
+  if(!(value>0&&value<=200000)) throw "אורך שלב לא תקין";
+  return {kind,by,value,pace:by==="hr"?null:parsePace(x.pace)};
+}
+function parsePlan(text){
+  let t=String(text||"").trim().replace(/^```(?:json)?/i,"").replace(/```$/,"").trim();
+  const i=t.indexOf("{"), j=t.lastIndexOf("}"); if(i<0||j<i) throw "לא נמצא JSON בטקסט. ודא שהדבקת את התשובה של ה-AI";
+  let o; try{ o=JSON.parse(t.slice(i,j+1)); }catch(e){ throw "ה-JSON לא תקין. בקש מה-AI להחזיר רק JSON"; }
+  const list=Array.isArray(o)?o:o.workouts; if(!Array.isArray(list)||!list.length) throw "אין אימונים בתוכנית";
+  const out=list.map((w,k)=>{ const where=`אימון ${k+1}: `;
+    try{ if(!/^\d{4}-\d{2}-\d{2}$/.test(w.date||"")) throw "תאריך לא תקין";
+      const steps=(w.steps||[]).map(x=>planStep(x,0)); if(!steps.length) throw "אין שלבים";
+      return {date:w.date,name:String(w.name||"אימון").slice(0,60),steps}; }catch(e){ throw where+e; } }).sort((a,b)=>a.date<b.date?-1:1);
+  const d0=parseD(out[0].date+" 12:00"), d1=parseD(out[out.length-1].date+" 12:00");
+  if((d1-d0)/864e5>13) throw "התוכנית ארוכה משבועיים. אפשר להדביק עד 14 ימים בכל פעם";
+  if(out.length>16) throw "יותר מ-16 אימונים. אפשר עד 16 בכל פעם";
+  if(d0<dayStart(new Date())) throw "יש בתוכנית תאריכים שכבר עברו";
+  return out;
+}
+function openPlanImport(){
+  const r=meRunner(); if(!r){ openPicker(); return; }
+  if(!r.connected){ toast("קודם צריך לחבר את הגרמין שלך","err"); return; }
+  const s=openSheet(`<h3>הדבקת תוכנית לשבועיים</h3>
+    <ol class="steps">
+      <li>לחץ "העתק הנחיה" והדבק אותה בצ'אט עם ה-AI שבנה לך את התוכנית, ואחריה את התוכנית עצמה.</li>
+      <li>העתק את התשובה שה-AI מחזיר והדבק אותה כאן.</li>
+    </ol>
+    <button class="btn-sec" id="pCopy" style="margin-top:6px">${ico("list")} העתק הנחיה</button>
+    <div class="frow" style="margin-top:14px"><label>התשובה של ה-AI</label><textarea class="finp" id="pText" rows="6" dir="ltr" placeholder='{"workouts":[ ... ]}' style="font-size:13px;resize:vertical"></textarea></div>
+    <div id="pOut"></div>
+    <button class="btn-main" id="pSend" disabled>שלח לשעון</button>`);
+  let plan=null, off=new Set();
+  const out=s.querySelector("#pOut"), send=s.querySelector("#pSend");
+  const show=()=>{ plan=null; const txt=s.querySelector("#pText").value; if(!txt.trim()){ out.innerHTML=""; send.disabled=true; return; }
+    try{ plan=parsePlan(txt); }catch(e){ out.innerHTML=`<p class="perr">${esc(String(e))}</p>`; send.disabled=true; return; }
+    const existing=plannedOf(r);
+    out.innerHTML=`<div class="dml">${plan.map((w,i)=>{ const d=parseD(w.date+" 12:00"), clash=existing.some(p=>p.date===w.date);
+      return `<label class="pw"><input type="checkbox" data-i="${i}" ${off.has(i)?"":"checked"}><span><b>${esc(w.name)}</b> <span class="muted">יום ${DAYS_FULL[d.getDay()]} <span class="num">${fmtDateShort(d)}</span>${clash?", כבר יש אימון ביום הזה":""}</span><br><span class="muted pwd">${esc(describe(w.steps))}</span></span></label>`; }).join("")}</div>`;
+    out.querySelectorAll("input[type=checkbox]").forEach(c=>c.addEventListener("change",()=>{ const i=+c.dataset.i; c.checked?off.delete(i):off.add(i); upd(); }));
+    upd(); };
+  const upd=()=>{ const n=plan?plan.length-off.size:0; send.disabled=!n; send.textContent=n?`שלח ${n} אימונים לשעון`:"שלח לשעון"; };
+  s.querySelector("#pText").addEventListener("input",()=>{ off=new Set(); show(); });
+  s.querySelector("#pCopy").addEventListener("click",async()=>{ try{ await navigator.clipboard.writeText(PLAN_PROMPT); toast("ההנחיה הועתקה"); }catch(e){ s.querySelector("#pText").value=PLAN_PROMPT; toast("לא הצלחתי להעתיק. ההנחיה הודבקה בתיבה, העתק אותה משם","err"); } });
+  send.addEventListener("click",async()=>{
+    const list=plan.filter((w,i)=>!off.has(i)); if(!list.length) return;
+    send.disabled=true; send.textContent="שולח…";
+    const ok=await api("plan", r.id, {plan:list});
+    if(ok){ list.forEach(w=>pending.workouts.push({runner:r.id,date:w.date,title:w.name,at:Date.now()})); savePending(); closeSheet(); renderAll();
+      toast(`${list.length} אימונים נשלחו. הם יופיעו בלוח ובשעון תוך כמה דקות`); }
+    else upd();
+  });
+}
+async function deleteRace(r, name, date){
+  const ok=await api("race", r.id, {op:"delete",race:{name,date}});
+  if(ok){ pending.races=pending.races.filter(p=>!(p.runner===r.id&&p.name===name&&p.date===date)); pending.removed.push({runner:r.id,name,date,at:Date.now()}); savePending(); closeSheet(); renderAll(); toast("המרוץ נמחק"); }
+}
 function openDayMenu(dateIso){
-  const d=parseD(dateIso+" 12:00");
-  const s=openSheet(`<h3>${DAYS_FULL[d.getDay()]} ${fmtDateShort(d)}</h3><div class="daymenu">
-    <button class="btn-main" id="dmW">בנה אימון לשעון</button><button class="btn-sec" id="dmR">הוסף מרוץ</button></div>`);
+  const d=parseD(dateIso+" 12:00"), r=meRunner(); if(!r){ openPicker(); return; }
+  const acts=allActs.filter(x=>x.runner===r && isoDay(x.date)===dateIso);
+  const plans=plannedOf(r).filter(p=>p.date===dateIso);
+  const races=racesOf(r).filter(x=>x.date===dateIso);
+  const items=[
+    ...races.map((x,i)=>`<div class="dmi"><span class="dmic">${ico("flag")}</span><span><b>${esc(x.name)}</b><br><span class="muted">מרוץ${x.km?`, <span class="num">${x.km}</span> ק"מ`:""}${x.pending?", נשמר…":""}</span></span><button class="rdel" data-race="${i}" aria-label="מחק מרוץ">${ico("trash")}</button></div>`),
+    ...plans.map(p=>`<button class="dmi" data-plan="${planKey(r,p)}"><span class="dmic">${ico("cal")}</span><span><b>${esc(p.title||"אימון מתוכנן")}</b><br><span class="muted">${p.pending?"נשלח לשעון…":"מתוכנן, לחץ לשינוי או מחיקה"}</span></span>${ico("down")}</button>`),
+    ...acts.map(x=>`<button class="dmi" data-act="${x.id}"><span class="dmic">${catIcon(x.cat)}</span><span><b>${x.cat==="run"?"ריצה "+esc(x.kind):catName(x.cat)}</b><br><span class="muted">${x.distance?`<span class="num">${fmtKm(x.distance)}</span> ק"מ, `:""}<span class="num">${fmtDur(x.duration)}</span></span></span>${ico("down")}</button>`)];
+  const s=openSheet(`<h3>יום ${DAYS_FULL[d.getDay()]} <span class="num">${fmtDateShort(d)}</span></h3>
+    ${items.length?`<div class="dml">${items.join("")}</div>`:'<p class="muted" style="margin:4px 0 0">אין כלום ביום הזה</p>'}
+    <div class="daymenu"><button class="btn-main" id="dmW">${ico("plus")} בנה אימון לשעון</button><button class="btn-sec" id="dmR">${ico("flag")} הוסף מרוץ</button></div>`);
   s.querySelector("#dmW").addEventListener("click",()=>openWorkoutBuilder(dateIso));
   s.querySelector("#dmR").addEventListener("click",()=>openRaces(dateIso));
+  s.querySelectorAll(".dmi[data-plan]").forEach(b=>b.addEventListener("click",()=>openPlan(b.dataset.plan)));
+  s.querySelectorAll(".dmi[data-act]").forEach(b=>b.addEventListener("click",()=>{ closeSheet(); openRun(+b.dataset.act); }));
+  s.querySelectorAll(".rdel[data-race]").forEach(b=>b.addEventListener("click",()=>{ if(!confirmInline(b)) return; const x=races[+b.dataset.race]; deleteRace(r,x.name,x.date); }));
 }
 $("#refreshBtn").addEventListener("click",refreshNow);
 

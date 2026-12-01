@@ -12,7 +12,7 @@
     ALLOWED_ORIGIN  text     – e.g. https://gonenomer8.github.io
 */
 const RUNNER_ID = /^[a-z][a-z0-9]{1,19}$/;   // the list itself is runners.json in the repo
-const ACTIONS = ["workout", "race", "refresh", "check"];
+const ACTIONS = ["workout", "plan", "race", "refresh", "check"];
 
 function cors(env) {
   return {
@@ -48,7 +48,7 @@ export default {
     if (!ACTIONS.includes(action)) return reply(env, 400, { ok: false, error: "action" });
     if (action === "check") return reply(env, 200, { ok: true });
     if (action !== "refresh" && !RUNNER_ID.test(runner)) return reply(env, 400, { ok: false, error: "runner" });
-    if (typeof payload !== "string" || payload.length > 6000 || !/^[A-Za-z0-9+/=]*$/.test(payload)) return reply(env, 400, { ok: false, error: "payload" });
+    if (typeof payload !== "string" || payload.length > (action === "plan" ? 60000 : 6000) || !/^[A-Za-z0-9+/=]*$/.test(payload)) return reply(env, 400, { ok: false, error: "payload" });
 
     const r = await fetch(`https://api.github.com/repos/${env.GH_REPO}/actions/workflows/actions.yml/dispatches`, {
       method: "POST",

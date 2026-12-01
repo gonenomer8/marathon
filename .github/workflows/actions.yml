@@ -6,7 +6,7 @@ on:
   workflow_dispatch:
     inputs:
       action:
-        description: "workout | race | refresh"
+        description: "workout | plan | race | refresh"
         required: true
       runner:
         description: "runner id"
@@ -35,7 +35,7 @@ jobs:
       - uses: astral-sh/setup-uv@v6
 
       - name: Restore Garmin tokens from secrets
-        if: inputs.action == 'workout'
+        if: inputs.action == 'workout' || inputs.action == 'plan'
         env:
           GARMIN_TOKENS_OMER: ${{ secrets.GARMIN_TOKENS_OMER }}
           GARMIN_TOKENS_SHAI: ${{ secrets.GARMIN_TOKENS_SHAI }}
@@ -43,8 +43,8 @@ jobs:
           GARMIN_TOKENS_ASAF: ${{ secrets.GARMIN_TOKENS_ASAF }}
         run: python3 restore_tokens.py
 
-      - name: Send workout to Garmin
-        if: inputs.action == 'workout'
+      - name: Send workout(s) to Garmin
+        if: inputs.action == 'workout' || inputs.action == 'plan'
         env:
           RUNNER: ${{ inputs.runner }}
           PAYLOAD: ${{ inputs.payload }}

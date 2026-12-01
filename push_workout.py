@@ -17,6 +17,7 @@ import json
 import os
 import re
 import sys
+import time
 from pathlib import Path
 
 from garminconnect import Garmin
@@ -102,6 +103,33 @@ def remove_old(g, info):
             print("delete failed:", type(e).__name__)
 
 
+def upload_and_schedule(g, spec):
+    date = spec["date"]
+    if not re.fullmatch(r"\d{4}-\d{2}-\d{2}", date):
+        raise ValueError("bad date")
+    name = (spec.get("name") or "אימון")[:60]
+    workout = {
+        "workoutName": name,
+        "description": "נבנה בדשבורד המרתון",
+        "sportType": RUNNING,
+        "workoutSegments": [{
+            "segmentOrder": 1,
+            "sportType": RUNNING,
+            "workoutSteps": build_steps(spec["steps"], [0]),
+        }],
+    }
+    result = g.upload_workout(workout)
+    wid = result.get("workoutId") if isinstance(result, dict) else None
+    if not wid:
+        raise RuntimeError("upload failed")
+    http = getattr(g, "client", None) or getattr(g, "garth", None)
+    resp = http.post("connectapi", f"workout-service/schedule/{wid}", json={"date": date})
+    code = getattr(resp, "status_code", 200)
+    if not 200 <= code < 300:
+        raise RuntimeError(f"schedule failed: HTTP {code}")
+    print(f"workout uploaded and scheduled for {date}")
+
+
 def main():
     runner = os.environ["RUNNER"]
     if not re.fullmatch(r"[a-z][a-z0-9]{1,19}", runner):
@@ -118,30 +146,24 @@ def main():
         print("workout removed from the calendar")
         return
 
-    date = spec["date"]
-    if not re.fullmatch(r"\d{4}-\d{2}-\d{2}", date):
-        sys.exit("bad date")
-    name = (spec.get("name") or "אימון")[:60]
-    workout = {
-        "workoutName": name,
-        "description": "נבנה בדשבורד המרתון",
-        "sportType": RUNNING,
-        "workoutSegments": [{
-            "segmentOrder": 1,
-            "sportType": RUNNING,
-            "workoutSteps": build_steps(spec["steps"], [0]),
-        }],
-    }
-    result = g.upload_workout(workout)
-    wid = result.get("workoutId") if isinstance(result, dict) else None
-    if not wid:
-        sys.exit("upload failed")
-    http = getattr(g, "client", None) or getattr(g, "garth", None)
-    resp = http.post("connectapi", f"workout-service/schedule/{wid}", json={"date": date})
-    code = getattr(resp, "status_code", 200)
-    if not 200 <= code < 300:
-        sys.exit(f"schedule failed: HTTP {code}")
-    print(f"workout uploaded and scheduled for {date}")
+    if "plan" in spec:
+        plan = spec["plan"]
+        if not isinstance(plan, list) or not 1 <= len(plan) <= 16:
+            sys.exit("plan must have 1-16 workouts")
+        done = 0
+        for w in plan:
+            try:
+                upload_and_schedule(g, w)
+                done += 1
+            except Exception as e:
+                print(f"{w.get('date')}: failed ({type(e).__name__}: {str(e)[:120]})")
+            time.sleep(2)   # be gentle with Garmin
+        print(f"plan: {done}/{len(plan)} workouts uploaded and scheduled")
+        if done == 0:
+            sys.exit(1)
+        return
+
+    upload_and_schedule(g, spec)
     if spec.get("replace"):
         remove_old(g, spec["replace"])
         print("old version removed")
