@@ -1,0 +1,22 @@
+name: Login test
+
+# One-off check whether sign-up from the phone can work.
+# Run it from the Actions tab or: gh workflow run login-test.yml
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+      - name: Try to log in to Garmin from the server
+        env:
+          GARMIN_TEST_EMAIL: ${{ secrets.GARMIN_TEST_EMAIL }}
+          GARMIN_TEST_PASSWORD: ${{ secrets.GARMIN_TEST_PASSWORD }}
+        run: uv run --python 3.12 --with garminconnect login_test.py
