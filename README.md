@@ -13,3 +13,12 @@ Manual update: Actions → Update dashboard → Run workflow.
 - `worker/worker.js` runs on Cloudflare Workers (free). Variables: `DASH_PASSWORD` (secret), `GH_TOKEN` (secret, fine-grained token with Actions: read & write on this repo), `GH_REPO`, `ALLOWED_ORIGIN`.
 - Repo variable `API_URL` = the worker URL.
 - The worker starts `.github/workflows/actions.yml`, which runs `push_workout.py` / `edit_races.py` and then rebuilds the site.
+
+## Adding a runner
+
+1. The friend runs `connect-garmin.cmd` with a short lowercase id (e.g. `dana`) and sends `garmin-dana.zip`.
+2. Extract it to `%USERPROFILE%\.garminconnect-dana`.
+3. Add a line to `runners.json`: `{"id": "dana", "name": "דנה"}` and push.
+4. Run `make-secrets.ps1`, then `Get-Content "$HOME\Desktop\garmin-secrets-DELETE-ME\GARMIN_TOKENS_DANA.txt" -Raw | gh secret set GARMIN_TOKENS_DANA` and delete the folder.
+
+No workflow or code changes are needed: the workflows pass all secrets and the scripts read `runners.json`.

@@ -1,11 +1,12 @@
-# Creates the text to paste into GitHub secrets GARMIN_TOKENS_OMER / _SHAI / _ASIDO.
+# Creates the text to paste into GitHub secrets GARMIN_TOKENS_<ID> for every runner in runners.json.
 # Run on Omer's computer:  powershell -ExecutionPolicy Bypass -File .\make-secrets.ps1
 # Output goes to a folder on the Desktop. DELETE that folder after pasting the secrets.
 
 $out = Join-Path ([Environment]::GetFolderPath('Desktop')) "garmin-secrets-DELETE-ME"
 New-Item -ItemType Directory -Force -Path $out | Out-Null
 
-foreach ($id in @("omer", "shai", "asido", "asaf")) {
+$runners = Get-Content (Join-Path $PSScriptRoot "runners.json") -Raw -Encoding UTF8 | ConvertFrom-Json
+foreach ($id in ($runners | ForEach-Object { $_.id })) {
     $folder = Join-Path $HOME ".garminconnect-$id"
     if (-not (Test-Path $folder)) { Write-Host "$id : no token folder - skipped"; continue }
     $files = @{}

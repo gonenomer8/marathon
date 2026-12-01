@@ -14,7 +14,7 @@ from pathlib import Path
 FILE = Path(__file__).resolve().parent / "races.json"
 
 runner = os.environ["RUNNER"]
-if not re.fullmatch(r"[a-z]{2,20}", runner):
+if not re.fullmatch(r"[a-z][a-z0-9]{1,19}", runner):
     sys.exit("bad runner")
 p = json.loads(base64.b64decode(os.environ["PAYLOAD"]).decode("utf-8"))
 race = p.get("race") or {}

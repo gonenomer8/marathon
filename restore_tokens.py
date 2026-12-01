@@ -1,16 +1,22 @@
 """Recreate ~/.garminconnect-<id> token folders from GitHub Actions secrets.
 
-Each secret GARMIN_TOKENS_<ID> holds base64 of a JSON object {filename: file text}
-made by make-secrets.ps1. A missing or empty secret just means that runner is
-skipped (shown as "not connected" on the dashboard).
+The runners come from runners.json. Each runner's secret GARMIN_TOKENS_<ID> holds
+base64 of a JSON object {filename: file text} made by make-secrets.ps1.
+The workflow passes all secrets in ALL_SECRETS, so a new runner needs no workflow edit.
+A missing or empty secret just means that runner is skipped ("not connected").
 """
 import base64
 import json
 import os
 from pathlib import Path
 
-for rid in ("omer", "shai", "asido", "asaf"):
-    raw = os.environ.get(f"GARMIN_TOKENS_{rid.upper()}", "").strip()
+HERE = Path(__file__).resolve().parent
+secrets = json.loads(os.environ.get("ALL_SECRETS") or "{}")
+
+for r in json.loads((HERE / "runners.json").read_text(encoding="utf-8")):
+    rid = r["id"]
+    key = f"GARMIN_TOKENS_{rid.upper()}"
+    raw = (secrets.get(key) or os.environ.get(key) or "").strip()
     if not raw:
         print(f"{rid}: no secret - skipped")
         continue

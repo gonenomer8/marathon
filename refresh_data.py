@@ -22,12 +22,9 @@ HOME = Path.home()
 
 # ---- settings -------------------------------------------------------------
 START_DATE = "2026-06-01"          # first day the dashboard shows
-RUNNERS = [
-    {"id": "omer",  "name": "עומר",  "tokens": HOME / ".garminconnect-omer"},
-    {"id": "shai",  "name": "שי",    "tokens": HOME / ".garminconnect-shai"},
-    {"id": "asido", "name": "אסידו", "tokens": HOME / ".garminconnect-asido"},
-    {"id": "asaf",  "name": "אסף",   "tokens": HOME / ".garminconnect-asaf"},
-]
+# The runner list lives in runners.json: [{"id": "omer", "name": "עומר"}, ...]
+RUNNERS = [dict(r, tokens=HOME / f".garminconnect-{r['id']}")
+           for r in json.loads((HERE / "runners.json").read_text(encoding="utf-8"))]
 # Races per runner live in races.json (edited from the website, or by hand)
 RACES_FILE = HERE / "races.json"
 CACHE_DIR = HERE / "cache"

@@ -7,8 +7,9 @@ Called by .github/workflows/actions.yml with:
   PAYLOAD  - base64 JSON: {"date": "YYYY-MM-DD", "name": "...", "steps": [...]}
 
 Step format (from the website):
-  {"kind": "warmup"|"run"|"cooldown"|"recovery", "by": "time"|"distance",
-   "value": seconds or meters, "pace": [fast_sec_per_km, slow_sec_per_km] or null}
+  {"kind": "warmup"|"run"|"cooldown"|"recovery", "by": "time"|"distance"|"hr",
+   "value": seconds, meters, or (for "hr") the heart rate to drop below,
+   "pace": [fast_sec_per_km, slow_sec_per_km] or null}
   {"kind": "repeat", "times": 6, "steps": [ ...steps... ]}
 """
 import base64
@@ -37,10 +38,14 @@ def step_json(step, order):
         "stepOrder": order,
         "stepType": {"stepTypeId": sid, "stepTypeKey": skey},
         "endCondition": ({"conditionTypeId": 3, "conditionTypeKey": "distance"} if by == "distance"
+                         else {"conditionTypeId": 6, "conditionTypeKey": "heart.rate"} if by == "hr"
                          else {"conditionTypeId": 2, "conditionTypeKey": "time"}),
         "endConditionValue": float(step["value"]),
         "targetType": {"workoutTargetTypeId": 1, "workoutTargetTypeKey": "no.target"},
     }
+    if by == "hr":
+        # step ends when heart rate drops below the value (recovery until HR < X)
+        out["endConditionCompare"] = "lt"
     pace = step.get("pace")
     if pace and len(pace) == 2 and pace[0] and pace[1]:
         fast, slow = sorted(float(p) for p in pace)
@@ -76,6 +81,8 @@ def build_steps(steps, counter):
                 raise ValueError(f"unknown step kind {s['kind']}")
             if not 0 < float(s["value"]) <= 200000:
                 raise ValueError("step length out of range")
+            if s.get("by") == "hr" and not 60 <= float(s["value"]) <= 200:
+                raise ValueError("heart rate out of range")
             out.append(step_json(s, counter[0]))
     return out
 
@@ -97,7 +104,7 @@ def remove_old(g, info):
 
 def main():
     runner = os.environ["RUNNER"]
-    if not re.fullmatch(r"[a-z]{2,20}", runner):
+    if not re.fullmatch(r"[a-z][a-z0-9]{1,19}", runner):
         sys.exit("bad runner")
     spec = json.loads(base64.b64decode(os.environ["PAYLOAD"]).decode("utf-8"))
     tokens = Path.home() / f".garminconnect-{runner}"
