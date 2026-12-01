@@ -47,6 +47,9 @@ def step_json(step, order):
     if by == "hr":
         # step ends when heart rate drops below the value (recovery until HR < X)
         out["endConditionCompare"] = "lt"
+    note = str(step.get("note") or "").strip()
+    if note:
+        out["description"] = note[:100]   # shown on the watch for this step
     pace = step.get("pace")
     if pace and len(pace) == 2 and pace[0] and pace[1]:
         fast, slow = sorted(float(p) for p in pace)
@@ -103,6 +106,22 @@ def remove_old(g, info):
             print("delete failed:", type(e).__name__)
 
 
+LEVELS = {"קל", "בינוני", "קשה"}
+
+
+def describe_text(spec):
+    """Workout description in Garmin: optional difficulty line, notes, and our tag."""
+    parts = []
+    level = str(spec.get("level") or "").strip()
+    if level in LEVELS:
+        parts.append(f"קושי: {level}")
+    notes = str(spec.get("notes") or "").strip()
+    if notes:
+        parts.append(notes[:400])
+    parts.append("נבנה בדשבורד המרתון")
+    return "\n".join(parts)
+
+
 def upload_and_schedule(g, spec):
     date = spec["date"]
     if not re.fullmatch(r"\d{4}-\d{2}-\d{2}", date):
@@ -110,7 +129,7 @@ def upload_and_schedule(g, spec):
     name = (spec.get("name") or "אימון")[:60]
     workout = {
         "workoutName": name,
-        "description": "נבנה בדשבורד המרתון",
+        "description": describe_text(spec),
         "sportType": RUNNING,
         "workoutSegments": [{
             "segmentOrder": 1,

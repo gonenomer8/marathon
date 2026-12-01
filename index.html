@@ -356,6 +356,21 @@ tbody tr.sel td{background:var(--accent-soft)}
 }
 
 /* ================= redesign layer ================= */
+.wvk{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));border-top:1px solid var(--border);border-bottom:1px solid var(--border);margin:14px 0 0}
+.wvk div{padding:10px 2px;display:flex;flex-direction:column;gap:2px}
+.wvk span{font-size:12px;color:var(--text-secondary)} .wvk b{font-size:16px;font-weight:600}
+.wvk small{font-size:11px;font-weight:400}
+.wvnotes{margin:12px 0 0;padding:12px 14px;border-radius:12px;background:var(--surface-2);font-size:14px;line-height:1.6}
+.wvlist{margin-top:14px}
+.wvh{display:flex;justify-content:space-between;font-size:12px;color:var(--text-tertiary);padding:0 2px 6px;border-bottom:1px solid var(--border)}
+.wvs{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;padding:10px 12px 10px 2px;border-bottom:1px solid var(--border);border-inline-start:3px solid var(--surface-3)}
+.wvs b{font-weight:600}
+.wv-warmup,.wv-cooldown{border-inline-start-color:var(--z2)} .wv-run{border-inline-start-color:var(--ink)} .wv-recovery{border-inline-start-color:var(--z3)}
+.wvp{font-family:var(--fig);font-size:18px;font-weight:600;white-space:nowrap}
+.wvn{font-size:12.5px;margin-top:2px}
+.wvr{margin:8px 0;border:1px solid var(--border);border-radius:12px;padding:0 0 0 10px;overflow:hidden}
+.wvr .wvs:last-child{border-bottom:0}
+.wvrh{font-weight:600;font-size:13px;padding:8px 12px;background:var(--surface-2)}
 .dml{display:flex;flex-direction:column;border-top:1px solid var(--border);margin-top:10px}
 .dmi{all:unset;box-sizing:border-box;width:100%;cursor:pointer;display:grid;grid-template-columns:28px 1fr auto;gap:10px;align-items:center;padding:12px 2px;border-bottom:1px solid var(--border)}
 div.dmi{cursor:default}
@@ -1412,7 +1427,7 @@ function openPicker(){
   $("#pickerOpts").innerHTML=runners.map(r=>`<button class="opt" data-id="${r.id}"><span class="avatar" style="width:30px;height:30px;background:${rColor(r)}">${esc(r.name[0])}</span>${esc(r.name)}</button>`).join("");
   $("#picker").style.display="grid";
   document.querySelectorAll("#pickerOpts .opt").forEach(b=>b.addEventListener("click",()=>{ me=b.dataset.id; try{localStorage.setItem("md-me",me);}catch(e){} $("#picker").style.display="none"; state.actPeople=null; state.cmpPeople=null; renderMeBtn(); goTab("home");
-    let td=false; try{ td=!!localStorage.getItem("md-tour"); }catch(e){} if(!td) setTimeout(startTour,700); }));
+    let td=false; try{ td=!!localStorage.getItem("md-tour"); }catch(e){} if(!td) setTimeout(()=>startTour(false),700); }));
 }
 $("#pickerSkip").addEventListener("click",()=>{ $("#picker").style.display="none"; me=null; try{localStorage.removeItem("md-me");}catch(e){} renderMeBtn(); goTab("overview"); });
 $("#meBtn").addEventListener("click",openPicker);
@@ -1578,17 +1593,21 @@ function labelTables(root){
 }
 
 /* ---------- ONBOARDING ---------- */
-function startTour(){
-  const steps=[
-    ["#kpis","המספרים החשובים שלך במבט אחד. לחיצה על \"עומס\" מסבירה מה הוא אומר."],
-    ["#rangeBtn","כאן בוחרים איזו תקופה לראות – שבוע, חודש או תאריכים משלך."],
-    ["nav.tabs","כאן עוברים בין המסכים: האימונים שלך, כולם, השוואות ושינה."],
-    [".minbtn","כל חלון אפשר למזער בלחיצה על − כדי לראות רק מה שמעניין אותך."],
+const TOUR_NEW=[
+    ['[data-key="h-cal"] .cal',"לוח השנה שלך. לחיצה על יום מציגה מה יש בו: אימון מתוכנן אפשר להציג, לשנות או למחוק, ואפשר גם להוסיף אימון או מרוץ."],
+    ["#hPlan","כאן מדביקים תוכנית לשבועיים שבנית עם AI. מעתיקים את ההנחיה, מדביקים בצ'אט, ואת התשובה מדביקים כאן. האימונים נכנסים ללוח ולשעון."],
   ];
+function startTour(onlyNew){
+  const steps=(onlyNew?[]:[
+    ["#kpis","המספרים החשובים שלך במבט אחד. לחיצה על \"עומס\" מסבירה מה הוא אומר."],
+    ["#rangeBtn","כאן בוחרים איזו תקופה לראות: שבוע, חודש או תאריכים משלך."],
+    ["nav.tabs","כאן עוברים בין המסכים: האימונים שלך, השוואות, שינה, ובסוף כולם."],
+    [".minbtn","כל חלון אפשר למזער בלחיצה על החץ, כדי לראות רק מה שמעניין אותך."],
+  ]).concat(TOUR_NEW);
   let i=0; const tip=document.createElement("div"); tip.className="tour"; document.body.appendChild(tip);
   function show(){
     document.querySelectorAll(".tour-hl").forEach(e=>e.classList.remove("tour-hl"));
-    if(i>=steps.length){ tip.remove(); try{localStorage.setItem("md-tour","1");}catch(e){} return; }
+    if(i>=steps.length){ tip.remove(); try{localStorage.setItem("md-tour","1"); localStorage.setItem("md-tour2","1");}catch(e){} return; }
     const t=document.querySelector(steps[i][0]); if(!t){ i++; return show(); }
     t.classList.add("tour-hl"); t.scrollIntoView({block:"center",behavior:"smooth"});
     tip.innerHTML=`<div>${steps[i][1]}</div><div class="tb"><button class="skip">דלג</button><span class="num" style="opacity:.7">${i+1}/${steps.length}</span><button class="nx">${i===steps.length-1?"סיום":"הבא"}</button></div>`;
@@ -1661,14 +1680,72 @@ const PLANS={};
 function planKey(r,p){ const k=r.id+"|"+p.date+"|"+(p.scheduleId||p.title); PLANS[k]={r,p}; return encodeURIComponent(k); }
 function plannedOf(r){ const gone=(pending.removedPlans||[]).filter(x=>x.runner===r.id).map(x=>String(x.scheduleId));
   return (r.planned||[]).filter(p=>!gone.includes(String(p.scheduleId))).concat(pending.workouts.filter(p=>p.runner===r.id).map(p=>({date:p.date,title:p.title,pending:true}))); }
+/* estimated length and difficulty of a structured workout */
+function stepSec(st,easy){ if(st.by==="time") return st.value; if(st.by==="hr") return 90; if(st.by==="distance"){ const pc=st.pace?(st.pace[0]+st.pace[1])/2:easy; return st.value/1000*pc; } return 60; }
+function stepM(st,easy){ if(st.by==="distance") return st.value; const pc=st.pace?(st.pace[0]+st.pace[1])/2:(st.kind==="recovery"?easy+60:easy); return stepSec(st,easy)/pc*1000; }
+function workoutTotals(steps, r){
+  const pr=r&&preds(r), k10=pr&&pr.v.k10? pr.v.k10/10 : 300, easy=k10+90; let sec=0,m=0,hard=0;
+  const walk=(list,times)=>list.forEach(st=>{ if(st.kind==="repeat") return walk(st.steps,times*st.times);
+    const t=stepSec(st,easy)*times; sec+=t; m+=stepM(st,easy)*times; if(st.pace && (st.pace[0]+st.pace[1])/2 < k10+30 && st.kind==="run") hard+=t; });
+  walk(steps||[],1);
+  const level= hard>=15*60||sec>=100*60 ? "קשה" : hard>=5*60||sec>=60*60 ? "בינוני" : "קל";
+  return {sec,m,level};
+}
+function stepLine(st){
+  const n={warmup:"חימום",cooldown:"שחרור",run:"ריצה",recovery:"מנוחה"}[st.kind]||"שלב";
+  const len=st.by==="distance"?(st.value>=1000?`<span class="num">${+(st.value/1000).toFixed(2)}</span> ק"מ`:`<span class="num">${Math.round(st.value)}</span> מ׳`)
+    : st.by==="time"?(st.value>=60&&st.value%60===0?`<span class="num">${st.value/60}</span> דק׳`:`<span class="num">${s2p(st.value)}</span> דק׳`)
+    : st.by==="hr"?`עד שהדופק יורד מתחת ל-<span class="num">${Math.round(st.value)}</span>` : "עד לחיצה על כפתור ההקפה";
+  const pc=st.pace?`<span class="wvp num">${s2p(st.pace[0])}${st.pace[1]!==st.pace[0]?"–"+s2p(st.pace[1]):""}</span>`:"";
+  return `<div class="wvs wv-${st.kind}"><div><b>${n}</b> ${len}${st.note?`<div class="muted wvn">${esc(st.note)}</div>`:""}</div>${pc}</div>`;
+}
+function stepsHtml(steps){ return (steps||[]).map(st=> st.kind==="repeat"
+  ? `<div class="wvr"><div class="wvrh"><span class="num">${st.times}</span> פעמים</div>${stepsHtml(st.steps)}</div>` : stepLine(st)).join(""); }
+function openWorkoutView(r,p){
+  const t=workoutTotals(p.steps,r), d=parseD(p.date+" 12:00");
+  openSheet(`<h3>${esc(p.title||"אימון")}</h3><p class="muted" style="margin:2px 0 0">יום ${DAYS_FULL[d.getDay()]} <span class="num">${fmtDateShort(d)}</span></p>
+    <div class="wvk"><div><span>קושי</span><b>${esc(p.level||t.level)}${p.level?"":' <small class="muted">הערכה</small>'}</b></div><div><span>מרחק משוער</span><b><span class="num">${(t.m/1000).toFixed(1)}</span> ק"מ</b></div><div><span>זמן משוער</span><b class="num">${fmtDur(Math.round(t.sec/60)*60)}</b></div></div>
+    ${p.notes?`<div class="wvnotes">${esc(p.notes).replace(/\n/g,"<br>")}</div>`:""}
+    <div class="wvlist"><div class="wvh"><span>מבנה האימון</span><span>קצב לק"מ</span></div>${stepsHtml(p.steps)}</div>`);
+}
+/* turn Garmin steps back into the builder form, when they fit one of its shapes */
+function builderShape(steps){
+  const st=(steps||[]).slice(); const wu=st[0]&&st[0].kind==="warmup"?st.shift():null; const cd=st.length&&st[st.length-1].kind==="cooldown"?st.pop():null;
+  if(st.length!==1) return null; const m=st[0];
+  if(m.kind==="run" && m.by==="distance") return {t:wu?"tempo":(m.value>=12000?"long":"easy"),wu,cd,main:m};
+  if(m.kind==="repeat" && m.steps.length && m.steps.every(x=>x.kind!=="repeat")){
+    const runs=m.steps.filter(x=>x.kind==="run"), rec=m.steps.filter(x=>x.kind==="recovery");
+    if(runs.length===1 && rec.length<=1 && m.steps[0].kind==="run" && runs[0].by!=="hr") return {t:"interval",wu,cd,main:m};
+    if(!rec.length && runs.every(x=>x.by==="time") && runs.length<=8) return {t:"fartlek",wu,cd,main:m};
+  }
+  return null;
+}
+function fillBuilder(s,sh){
+  const set=(id,v)=>{ const e=s.querySelector("#"+id); if(e&&v!=null) e.value=v; };
+  const setT=(id,sec)=>{ if(!sec) return; set(id+"m",String(Math.floor(sec/60))); set(id+"s",String(Math.round(sec%60)).padStart(2,"0")); };
+  const setP=(id,p)=>{ if(!p) return; setT(id+"A",p[0]); setT(id+"B",p[1]); };
+  const edge=(key,x)=>{ const blk=s.querySelector(`[data-edge="${key}"]`); if(!blk) return; const by=x?(x.by==="distance"?"distance":"time"):"";
+    blk.querySelectorAll(".segb").forEach(b=>b.setAttribute("aria-pressed",b.dataset.v===by)); const body=blk.querySelector(".wbb"); body.hidden=!by;
+    if(x){ set("w"+key+"V", by==="distance"?+(x.value/1000).toFixed(2):Math.round(x.value/60)); const l=body.querySelector(".wbl"); l.textContent=l.textContent.replace(/\(.*\)/,by==="time"?"(דקות)":'(ק"מ)'); setP("w"+key+"P",x.pace); } };
+  edge("Wu",sh.wu); edge("Cd",sh.cd);
+  const m=sh.main;
+  if(sh.t==="interval"){ const run=m.steps[0], rec=m.steps.find(x=>x.kind==="recovery"); set("wReps",m.times); set("wRepBy",run.by); set("wRep",Math.round(run.value)); setP("wP",run.pace);
+    if(rec){ set("wRecBy",rec.by==="hr"?"hr":rec.by); set("wRec",Math.round(rec.value)); } else set("wRec",0); }
+  else if(sh.t==="fartlek"){ s.querySelector("#fkRows").innerHTML=m.steps.map((x,i)=>fkRow(i,{d:x.value,p:x.pace})).join(""); set("fkTimes",m.times); }
+  else { set("wKm",+(m.value/1000).toFixed(2)); setP("wP",m.pace); }
+}
 function openPlan(enc){
   const it=PLANS[decodeURIComponent(enc)]; if(!it) return; const {r,p}=it, d=parseD(p.date+" 12:00"), mine=r.id===me, ids=p.scheduleId&&p.workoutId;
   const s=openSheet(`<h3>${esc(p.title||"אימון מתוכנן")}</h3><p class="muted">${esc(r.name)} · יום ${DAYS_FULL[d.getDay()]} <span class="num">${fmtDateShort(d)}</span></p>
     ${!mine?'<p class="muted">רק המתאמן עצמו יכול לשנות את האימונים שלו.</p>'
     : (p.pending||!ids)?'<p>האימון עוד בדרך לגרמין. אפשר יהיה לשנות או למחוק אותו בעוד כמה דקות, אחרי שהנתונים יתעדכנו.</p>'
-    : `<button class="btn-main" id="plEdit">${ico("edit")} שנה אימון</button><button class="btn-sec" id="plDel">${ico("trash")} מחק מהלוח ומהשעון</button>`}`);
+    : `${p.steps?`<button class="btn-main" id="plView">${ico("list")} הצג אימון</button>`:""}<button class="${p.steps?"btn-sec":"btn-main"}" id="plEdit">${ico("edit")} שנה אימון</button><button class="btn-sec" id="plDel">${ico("trash")} מחק מהלוח ומהשעון</button>`}`);
+  if(!mine && p.steps && !p.pending){ s.insertAdjacentHTML("beforeend",`<button class="btn-main" id="plView2">${ico("list")} הצג אימון</button>`); s.querySelector("#plView2").addEventListener("click",()=>openWorkoutView(r,p)); }
   if(!mine||p.pending||!ids) return;
-  s.querySelector("#plEdit").addEventListener("click",()=>openWorkoutBuilder(p.date,{name:p.title,replace:{scheduleId:p.scheduleId,workoutId:p.workoutId}}));
+  const pv=s.querySelector("#plView"); if(pv) pv.addEventListener("click",()=>openWorkoutView(r,p));
+  s.querySelector("#plEdit").addEventListener("click",()=>{ const sh=p.steps?builderShape(p.steps):null;
+    if(p.steps && !sh){ toast("האימון הזה מורכב מדי לבונה. אפשר למחוק אותו ולהדביק גרסה חדשה בתוכנית","err"); return; }
+    openWorkoutBuilder(p.date,{name:p.title,notes:p.notes,shape:sh,replace:{scheduleId:p.scheduleId,workoutId:p.workoutId}}); });
   const del=s.querySelector("#plDel");
   del.addEventListener("click",async()=>{
     if(!del.dataset.armed){ del.dataset.armed=1; del.textContent="בטוח? לחץ שוב כדי למחוק"; del.style.background="var(--critical)"; del.style.color="#fff"; return; }
@@ -1786,12 +1863,13 @@ function describe(steps){
 function openWorkoutBuilder(dateIso, opts){ opts=opts||{};
   const r=meRunner(); if(!r){ openPicker(); return; }
   if(!r.connected){ toast("קודם צריך לחבר את הגרמין שלך","err"); return; }
-  const P=defaultPaces(r); let t="easy";
+  const P=defaultPaces(r); let t=(opts.shape&&opts.shape.t)||"easy";
   const s=openSheet(`<h3>${opts.replace?"שינוי אימון":"אימון חדש"} לשעון של ${esc(r.name)}</h3>${opts.replace?'<p class="muted" style="margin:4px 0 0">האימון הקודם יוחלף בזה</p>':""}
     <div class="chips" id="wTypes" style="margin:10px 0 14px">${Object.entries(TEMPLATES).map(([k,v])=>`<button class="chip" data-t="${k}" aria-pressed="${k===t}">${v.label}</button>`).join("")}</div>
     <div class="frow"><label>תאריך</label><input class="finp" type="date" id="wDate" value="${dateIso||isoDay(new Date())}"></div>
     <div class="frow"><label>שם</label><input class="finp" id="wName" value="${esc(opts.name||TEMPLATES[t].name)}" maxlength="60"></div>
     <div id="wForm">${workoutForm(t,P)}</div>
+    <div class="frow"><label>הערות לאימון <span class="muted">לא חובה</span></label><textarea class="finp" id="wNotes" rows="2" maxlength="400" style="font-size:14px;resize:vertical">${esc(opts.notes||"")}</textarea></div>
     <div class="wsum" id="wSum"></div>
     <button class="btn-main" id="wSend">שלח לשעון</button>
     <p class="muted" style="font-size:12px;margin:8px 0 0;text-align:center">הקצבים המוצעים מחושבים מהתחזית שלך ל-10 ק"מ</p>`);
@@ -1817,12 +1895,14 @@ function openWorkoutBuilder(dateIso, opts){ opts=opts||{};
     const m=el.parentElement.querySelector("input"); e.preventDefault(); m.focus(); m.value=m.value.slice(0,-1); upd(); });
   s.addEventListener("focusin",e=>{ if(e.target.closest&&e.target.closest(".ptime")) e.target.select(); });
   s.addEventListener("focusout",e=>{ const el=e.target; if(el.closest&&el.closest(".ptime")&&el.id.endsWith("s")&&el.value.length===1) el.value=el.value.padStart(2,"0"); });
+  if(opts.shape) fillBuilder(s,opts.shape);
   s.addEventListener("input",upd); upd();
   s.querySelector("#wSend").addEventListener("click",async()=>{
     const steps=readWorkout(s,t), date=s.querySelector("#wDate").value, name=s.querySelector("#wName").value.trim()||TEMPLATES[t].name;
     if(!steps||!date){ toast("חסרים פרטים באימון","err"); return; }
     const btn=s.querySelector("#wSend"); btn.disabled=true; btn.textContent="שולח…";
-    const body={date,name,steps}; if(opts.replace) body.replace=opts.replace;
+    const notes=s.querySelector("#wNotes").value.trim().replace(/"/g,"״");
+    const body={date,name,steps,level:workoutTotals(steps,r).level}; if(notes) body.notes=notes; if(opts.replace) body.replace=opts.replace;
     const ok=await api("workout", r.id, body);
     if(ok){ pending.workouts.push({runner:r.id,date,title:name,at:Date.now()}); if(opts.replace) (pending.removedPlans=pending.removedPlans||[]).push({runner:r.id,scheduleId:opts.replace.scheduleId,at:Date.now()}); savePending(); closeSheet(); renderAll();
       toast(`"${esc(name)}" נשלח. יופיע בשעון אחרי סנכרון, ובלוח תוך כמה דקות`); }
@@ -1867,14 +1947,17 @@ const PLAN_PROMPT=`תמיר את תוכנית האימונים לשבועיים 
 - pace בדקות לק"מ, טווח "מהיר-איטי" כמו "5:40-6:05" או קצב אחד "4:30". אפשר להשמיט.
 - repeat מכיל times ורשימת steps (למשל ריצה + מנוחה, או קטעי פארטלק לפי זמן).
 - name קצר בעברית, עד 40 תווים, בלי מירכאות (לא ק"מ אלא קמ).
+- level: דרגת קושי, אחד מ: קל, בינוני, קשה.
+- notes: הוראות לאימון בעברית, עד 3 משפטים (מטרה, דופק, תחושה). בלי מירכאות.
+- note (לא חובה) בתוך שלב: הערה קצרה לשלב, עד 60 תווים. היא תופיע בשעון בזמן השלב.
 דוגמה:
 {"workouts":[
- {"date":"2026-12-07","name":"ריצה קלה","steps":[{"type":"run","km":8,"pace":"5:40-6:05"}]},
- {"date":"2026-12-09","name":"אינטרוולים 6x800","steps":[
+ {"date":"2026-12-07","name":"ריצה קלה","level":"קל","notes":"קצב שיחה, דופק באזור 2.","steps":[{"type":"run","km":8,"pace":"5:40-6:05"}]},
+ {"date":"2026-12-09","name":"אינטרוולים 6x800","level":"קשה","notes":"כל החזרות באותו קצב. אם הקצב נשבר, לעצור אחרי 5.","steps":[
    {"type":"warmup","km":2,"pace":"6:00"},
-   {"type":"repeat","times":6,"steps":[{"type":"run","m":800,"pace":"4:10-4:20"},{"type":"rest","sec":90}]},
+   {"type":"repeat","times":6,"steps":[{"type":"run","m":800,"pace":"4:10-4:20","note":"קצב אחיד"},{"type":"rest","sec":90,"note":"הליכה או ריצה קלה מאוד"}]},
    {"type":"cooldown","min":10}]},
- {"date":"2026-12-11","name":"פארטלק","steps":[
+ {"date":"2026-12-11","name":"פארטלק","level":"בינוני","notes":"הקטעים המהירים בתחושה חזקה אבל בשליטה.","steps":[
    {"type":"warmup","min":10},
    {"type":"repeat","times":8,"steps":[{"type":"run","min":2,"pace":"4:20"},{"type":"run","min":1,"pace":"6:00"}]},
    {"type":"cooldown","min":10}]}
@@ -1897,7 +1980,7 @@ function planStep(x, depth){
   else if(x.hr_below!=null && kind==="recovery"){ by="hr"; value=Math.round(+x.hr_below); if(!(value>=80&&value<=190)) throw "דופק לא תקין"; }
   else throw "לשלב חסר מרחק או זמן";
   if(!(value>0&&value<=200000)) throw "אורך שלב לא תקין";
-  return {kind,by,value,pace:by==="hr"?null:parsePace(x.pace)};
+  const st={kind,by,value,pace:by==="hr"?null:parsePace(x.pace)}; if(x.note) st.note=String(x.note).replace(/["\u05F4]/g,"").slice(0,60); return st;
 }
 function parsePlan(text){
   let t=String(text||"").trim().replace(/^```(?:json)?/i,"").replace(/```$/,"").trim();
@@ -1915,7 +1998,8 @@ function parsePlan(text){
   const out=list.map((w,k)=>{ const where=`אימון ${k+1}: `;
     try{ if(!/^\d{4}-\d{2}-\d{2}$/.test(w.date||"")) throw "תאריך לא תקין";
       const steps=(w.steps||[]).map(x=>planStep(x,0)); if(!steps.length) throw "אין שלבים";
-      return {date:w.date,name:String(w.name||"אימון").slice(0,60),steps}; }catch(e){ throw where+e; } }).sort((a,b)=>a.date<b.date?-1:1);
+      const lv=["קל","בינוני","קשה"].includes(String(w.level||"").trim())? String(w.level).trim() : undefined;
+      return {date:w.date,name:String(w.name||"אימון").slice(0,60),level:lv,notes:w.notes?String(w.notes).slice(0,400):undefined,steps}; }catch(e){ throw where+e; } }).sort((a,b)=>a.date<b.date?-1:1);
   const d0=parseD(out[0].date+" 12:00"), d1=parseD(out[out.length-1].date+" 12:00");
   if((d1-d0)/864e5>13) throw "התוכנית ארוכה משבועיים. אפשר להדביק עד 14 ימים בכל פעם";
   if(out.length>16) throw "יותר מ-16 אימונים. אפשר עד 16 בכל פעם";
@@ -1942,7 +2026,7 @@ function openPlanImport(){
     try{ plan=parsePlan(txt); }catch(e){ out.innerHTML=`<p class="perr">${esc(String(e))}</p>`; send.disabled=true; return; }
     const existing=plannedOf(r);
     out.innerHTML=`<div class="dml">${plan.map((w,i)=>{ const d=parseD(w.date+" 12:00"), clash=existing.some(p=>p.date===w.date);
-      return `<label class="pw"><input type="checkbox" data-i="${i}" ${off.has(i)?"":"checked"}><span><b>${esc(w.name)}</b> <span class="muted">יום ${DAYS_FULL[d.getDay()]} <span class="num">${fmtDateShort(d)}</span>${clash?", כבר יש אימון ביום הזה":""}</span><br><span class="muted pwd">${esc(describe(w.steps))}</span></span></label>`; }).join("")}</div>`;
+      return `<label class="pw"><input type="checkbox" data-i="${i}" ${off.has(i)?"":"checked"}><span><b>${esc(w.name)}</b> <span class="muted">יום ${DAYS_FULL[d.getDay()]} <span class="num">${fmtDateShort(d)}</span>${clash?", כבר יש אימון ביום הזה":""}</span><br><span class="muted pwd">${w.level?`<b>${w.level}</b>. `:""}${esc(describe(w.steps))}</span></span></label>`; }).join("")}</div>`;
     out.querySelectorAll("input[type=checkbox]").forEach(c=>c.addEventListener("change",()=>{ const i=+c.dataset.i; c.checked?off.delete(i):off.add(i); upd(); }));
     upd(); };
   const upd=()=>{ const n=plan?plan.length-off.size:0; send.disabled=!n; send.textContent=n>1?`שלח ${n} אימונים לשעון`:n?"שלח אימון אחד לשעון":"שלח לשעון"; };
@@ -2003,8 +2087,9 @@ setTab(me? "home" : "overview");
 if(me){ /* tabs that show only "me" open on the home tab for the picker flow */ }
 if(!me) setTimeout(openPicker,50);
 renderAll();
-let tourDone=false; try{ tourDone=!!localStorage.getItem("md-tour"); }catch(e){}
-if(me && !tourDone) setTimeout(startTour,700);
+let tourDone=false, tour2Done=false; try{ tourDone=!!localStorage.getItem("md-tour"); tour2Done=!!localStorage.getItem("md-tour2"); }catch(e){}
+if(me && !tourDone) setTimeout(()=>startTour(false),700);
+else if(me && !tour2Done && document.querySelector(".view.active").id==="view-home") setTimeout(()=>startTour(true),900);
 })();
 </script>
 </body>
