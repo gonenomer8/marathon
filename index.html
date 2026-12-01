@@ -533,6 +533,10 @@ tbody tr.sel td{background:var(--surface-2)}
       <div class="card-head"><div><h2>טבלת השינה</h2><p class="desc" id="sleepLeadDesc"></p></div></div>
       <div id="sleepLead"></div>
     </div>
+    <div class="card span2" data-key="ov-pred">
+      <div class="card-head"><div><h2>זמנים צפויים</h2><p class="desc">תחזית גרמין</p></div></div>
+      <div class="tablewrap" id="predTable"></div>
+    </div>
     <div class="card span2" data-key="ov-people">
       <div class="card-head"><div><h2>המתאמנים</h2><p class="desc">לחיצה על שם פותחת את הדף שלו</p></div></div>
       <div id="runnerList"></div>
@@ -584,10 +588,6 @@ tbody tr.sel td{background:var(--surface-2)}
       <div class="card" data-key="cr-zones" data-def="1">
         <div class="card-head"><div><h2>זמן באזורי דופק</h2><p class="desc">בריצות בטווח</p></div></div>
         <div id="zonesCmp"></div>
-      </div>
-      <div class="card" data-key="cr-pred" data-def="1">
-        <div class="card-head"><div><h2>זמנים צפויים</h2><p class="desc">תחזית גרמין</p></div></div>
-        <div class="tablewrap" id="predTable"></div>
       </div>
     </div>
   </section>
@@ -1235,7 +1235,8 @@ function renderCmpRunners(){
     <div class="zones" style="height:22px">${s.zt.map((v,i)=>v?`<div title="${Z.names[i]}: ${Math.round(v/t*100)}%" style="flex:${v};background:${Z.cols[i]}"></div>`:"").join("")}</div>
     <div class="legend">${s.zt.map((v,i)=>i===0?"":`<span><i class="sw" style="background:${Z.cols[i]}"></i>אזור ${i}: <span class="num">${Math.round(v/t*100)}%</span></span>`).join("")}</div></div>`; }).join("") || '<p class="muted">אין נתונים</p>';
   const P=[["5 ק\"מ","k5"],["10 ק\"מ","k10"],["חצי מרתון","half"],["מרתון","marathon"]];
-  $("#predTable").innerHTML=`<table><thead><tr><th class="nosort">מרחק</th>${act.map(r=>`<th class="nosort"><span class="dot" style="background:${rColor(r)};margin-inline-end:6px"></span>${esc(r.name)}</th>`).join("")}</tr></thead><tbody style="cursor:default">${P.map(p=>`<tr style="cursor:default"><td class="muted">${p[0]}</td>${act.map(r=>{const pr=preds(r); return `<td class="num">${pr&&pr.v[p[1]]?fmtDur(pr.v[p[1]])+(pr.src==="est"?"*":""):'<span class="muted">–</span>'}</td>`;}).join("")}</tr>`).join("")}</tbody></table>
+  const pa=runners.filter(r=>r.connected);
+  $("#predTable").innerHTML=`<table><thead><tr><th class="nosort">מרחק</th>${pa.map(r=>`<th class="nosort"><span class="dot" style="background:${rColor(r)};margin-inline-end:6px"></span>${esc(r.name)}</th>`).join("")}</tr></thead><tbody style="cursor:default">${P.map(p=>`<tr style="cursor:default"><td class="muted">${p[0]}</td>${pa.map(r=>{const pr=preds(r); return `<td class="num">${pr&&pr.v[p[1]]?fmtDur(pr.v[p[1]])+(pr.src==="est"?"*":""):'<span class="muted">–</span>'}</td>`;}).join("")}</tr>`).join("")}</tbody></table>
     <p class="muted" style="font-size:12px;margin-top:10px">* הערכה שלנו לפי הריצות של 8 השבועות האחרונים (כשאין תחזית מגרמין). תחזית המרתון נוטה להיות אופטימית עד שיש ריצות ארוכות של 25+ ק"מ.</p>`;
 }
 
@@ -1820,18 +1821,21 @@ function openRaces(dateIso){
   const r=meRunner(); if(!r){ openPicker(); return; }
   const list=racesOf(r);
   const s=openSheet(`<h3>המרוצים של ${esc(r.name)}</h3>
-    <div class="rlist">${list.map(x=>`<div class="ritem"><div><b>${esc(x.name)}</b><div class="muted num">${fmtDateShort(x.d)}.${x.d.getFullYear()}${x.km?`, ${x.km} ק"מ`:""}${x.prep?`, הכנה מ-${x.prep.split("-").reverse().slice(0,2).join(".")}`:""}${x.pending?", נשמר…":""}</div></div><button class="rdel" data-n="${esc(x.name)}" data-d="${x.date}" aria-label="מחק">${ico("trash")}</button></div>`).join("")||'<p class="muted">עוד אין מרוצים</p>'}</div>
+    <div class="rlist">${list.map(x=>`<div class="ritem"><div><b>${esc(x.name)}</b><div class="muted"><span class="num">${fmtDateShort(x.d)}.${x.d.getFullYear()}</span>${x.km?`, <span class="num">${x.km}</span> ק"מ`:""}${x.pending?", נשמר…":""}${x.prep?`<br>הכנה מ-<span class="num">${x.prep.split("-").reverse().map(Number).join(".")}</span>`:""}</div></div><button class="rdel" data-n="${esc(x.name)}" data-d="${x.date}" aria-label="מחק">${ico("trash")}</button></div>`).join("")||'<p class="muted">עוד אין מרוצים</p>'}</div>
     <h4 style="margin:16px 0 8px">הוספת מרוץ</h4>
     <div class="frow"><label>שם</label><input class="finp" id="rName" placeholder="לדוגמה: מרתון ברלין" maxlength="60"></div>
     <div class="frow"><label>תאריך המרוץ</label><input class="finp" type="date" id="rDate" value="${dateIso||""}"></div>
     <div class="frow"><label>תחילת ההכנה <span class="muted">לא חובה</span></label><input class="finp" type="date" id="rPrep"></div>
-    <div class="frow"><label>מרחק</label><div class="chips" id="rKm">${[5,10,21.1,42.2].map(k=>`<button class="chip" data-k="${k}" aria-pressed="${k===42.2}">${k} ק"מ</button>`).join("")}</div></div>
+    <div class="frow"><label>מרחק</label><div class="chips" id="rKm">${[5,10,21.1,42.2].map(k=>`<button class="chip" data-k="${k}" aria-pressed="${k===42.2}">${k} ק"מ</button>`).join("")}<button class="chip" data-k="other" aria-pressed="false">מרחק אחר</button></div>
+      <input class="finp num" type="number" id="rKmOther" min="0.1" max="250" step="0.1" placeholder='לדוגמה: 15 (ק"מ)' hidden></div>
     <button class="btn-main" id="rAdd">הוסף מרוץ</button>`);
   let kmSel=42.2;
-  s.querySelectorAll("#rKm .chip").forEach(b=>b.addEventListener("click",()=>{ kmSel=+b.dataset.k; s.querySelectorAll("#rKm .chip").forEach(x=>x.setAttribute("aria-pressed",x===b)); }));
+  s.querySelectorAll("#rKm .chip").forEach(b=>b.addEventListener("click",()=>{ const other=b.dataset.k==="other"; kmSel=other?null:+b.dataset.k; s.querySelectorAll("#rKm .chip").forEach(x=>x.setAttribute("aria-pressed",x===b));
+    const o=s.querySelector("#rKmOther"); o.hidden=!other; if(other) o.focus(); }));
   s.querySelector("#rAdd").addEventListener("click",async()=>{
     const name=s.querySelector("#rName").value.trim(), date=s.querySelector("#rDate").value, prep=s.querySelector("#rPrep").value;
     if(!name||!date){ toast("צריך שם ותאריך","err"); return; }
+    if(kmSel==null){ const v=+s.querySelector("#rKmOther").value; if(!(v>0&&v<=250)){ toast("צריך להקליד את המרחק בק\"מ","err"); return; } kmSel=Math.round(v*100)/100; }
     if(prep && prep>=date){ toast("תחילת ההכנה צריכה להיות לפני המרוץ","err"); return; }
     const race={name,date,km:kmSel}; if(prep) race.prep=prep;
     const ok=await api("race", r.id, {op:"add",race});
