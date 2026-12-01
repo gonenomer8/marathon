@@ -2,7 +2,8 @@
 
 The runners come from runners.json. Each runner's secret GARMIN_TOKENS_<ID> holds
 base64 of a JSON object {filename: file text} made by make-secrets.ps1.
-The workflow passes all secrets in ALL_SECRETS, so a new runner needs no workflow edit.
+The workflows pass each GARMIN_TOKENS_<ID> secret by name (a new runner needs one
+line in update.yml and actions.yml).
 A missing or empty secret just means that runner is skipped ("not connected").
 """
 import base64

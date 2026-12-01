@@ -21,4 +21,4 @@ Manual update: Actions → Update dashboard → Run workflow.
 3. Add a line to `runners.json`: `{"id": "dana", "name": "דנה"}` and push.
 4. Run `make-secrets.ps1`, then `Get-Content "$HOME\Desktop\garmin-secrets-DELETE-ME\GARMIN_TOKENS_DANA.txt" -Raw | gh secret set GARMIN_TOKENS_DANA` and delete the folder.
 
-No workflow or code changes are needed: the workflows pass all secrets and the scripts read `runners.json`.
+5. Add `GARMIN_TOKENS_DANA: ${{ secrets.GARMIN_TOKENS_DANA }}` next to the other GARMIN_TOKENS lines in `.github/workflows/update.yml` and `actions.yml` (GitHub blocks workflows that pass all secrets at once).

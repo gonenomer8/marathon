@@ -37,7 +37,10 @@ jobs:
       - name: Restore Garmin tokens from secrets
         if: inputs.action == 'workout'
         env:
-          ALL_SECRETS: ${{ toJSON(secrets) }}
+          GARMIN_TOKENS_OMER: ${{ secrets.GARMIN_TOKENS_OMER }}
+          GARMIN_TOKENS_SHAI: ${{ secrets.GARMIN_TOKENS_SHAI }}
+          GARMIN_TOKENS_ASIDO: ${{ secrets.GARMIN_TOKENS_ASIDO }}
+          GARMIN_TOKENS_ASAF: ${{ secrets.GARMIN_TOKENS_ASAF }}
         run: python3 restore_tokens.py
 
       - name: Send workout to Garmin
