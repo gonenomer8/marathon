@@ -1866,7 +1866,7 @@ const PLAN_PROMPT=`תמיר את תוכנית האימונים לשבועיים 
 - לכל שלב בדיוק אחד מ: km או m (מרחק), min או sec (זמן). למנוחה עד ירידת דופק: hr_below.
 - pace בדקות לק"מ, טווח "מהיר-איטי" כמו "5:40-6:05" או קצב אחד "4:30". אפשר להשמיט.
 - repeat מכיל times ורשימת steps (למשל ריצה + מנוחה, או קטעי פארטלק לפי זמן).
-- name קצר בעברית, עד 40 תווים.
+- name קצר בעברית, עד 40 תווים, בלי מירכאות (לא ק"מ אלא קמ).
 דוגמה:
 {"workouts":[
  {"date":"2026-12-07","name":"ריצה קלה","steps":[{"type":"run","km":8,"pace":"5:40-6:05"}]},
@@ -1902,7 +1902,15 @@ function planStep(x, depth){
 function parsePlan(text){
   let t=String(text||"").trim().replace(/^```(?:json)?/i,"").replace(/```$/,"").trim();
   const i=t.indexOf("{"), j=t.lastIndexOf("}"); if(i<0||j<i) throw "לא נמצא JSON בטקסט. ודא שהדבקת את התשובה של ה-AI";
-  let o; try{ o=JSON.parse(t.slice(i,j+1)); }catch(e){ throw "ה-JSON לא תקין. בקש מה-AI להחזיר רק JSON"; }
+  let o=null; const raw=t.slice(i,j+1);
+  /* AI chats often break JSON: smart quotes, Hebrew ק"מ inside names, trailing commas, comments */
+  const fixes=[x=>x,
+    x=>x.replace(/[\u201C\u201D\u201E\u201F\u2033\u05F4]/g,'"').replace(/[\u2018\u2019]/g,"'"),
+    x=>x.replace(/([\u0590-\u05FF])"(?=[\u0590-\u05FF])/g,"$1\u05F4"),
+    x=>x.replace(/\/\/[^\n]*/g,"").replace(/,\s*([}\]])/g,"$1"),
+    x=>x.replace(/\u00A0/g," ")];
+  let cur=raw; for(const f of fixes){ cur=f(cur); try{ o=JSON.parse(cur); break; }catch(e){} }
+  if(!o) throw "לא הצלחתי לקרוא את התשובה. בקש מה-AI להחזיר אותה שוב בדיוק בפורמט של ההנחיה";
   const list=Array.isArray(o)?o:o.workouts; if(!Array.isArray(list)||!list.length) throw "אין אימונים בתוכנית";
   const out=list.map((w,k)=>{ const where=`אימון ${k+1}: `;
     try{ if(!/^\d{4}-\d{2}-\d{2}$/.test(w.date||"")) throw "תאריך לא תקין";
@@ -1923,7 +1931,9 @@ function openPlanImport(){
       <li>העתק את התשובה שה-AI מחזיר והדבק אותה כאן.</li>
     </ol>
     <button class="btn-sec" id="pCopy" style="margin-top:6px">${ico("list")} העתק הנחיה</button>
-    <div class="frow" style="margin-top:14px"><label>התשובה של ה-AI</label><textarea class="finp" id="pText" rows="6" dir="ltr" placeholder='{"workouts":[ ... ]}' style="font-size:13px;resize:vertical"></textarea></div>
+    <div class="frow" style="margin-top:14px"><label>התשובה של ה-AI</label>
+      <div class="chips" style="margin-bottom:6px"><button type="button" class="chip" aria-pressed="true" id="pPaste">${ico("list")} הדבק מהלוח</button><label class="chip" aria-pressed="false" style="cursor:pointer">${ico("plus")} בחר קובץ<input type="file" id="pFile" accept=".json,.txt,application/json,text/plain" hidden></label></div>
+      <textarea class="finp" id="pText" rows="6" dir="ltr" placeholder='{"workouts":[ ... ]}' style="font-size:13px;resize:vertical"></textarea></div>
     <div id="pOut"></div>
     <button class="btn-main" id="pSend" disabled>שלח לשעון</button>`);
   let plan=null, off=new Set();
@@ -1935,15 +1945,18 @@ function openPlanImport(){
       return `<label class="pw"><input type="checkbox" data-i="${i}" ${off.has(i)?"":"checked"}><span><b>${esc(w.name)}</b> <span class="muted">יום ${DAYS_FULL[d.getDay()]} <span class="num">${fmtDateShort(d)}</span>${clash?", כבר יש אימון ביום הזה":""}</span><br><span class="muted pwd">${esc(describe(w.steps))}</span></span></label>`; }).join("")}</div>`;
     out.querySelectorAll("input[type=checkbox]").forEach(c=>c.addEventListener("change",()=>{ const i=+c.dataset.i; c.checked?off.delete(i):off.add(i); upd(); }));
     upd(); };
-  const upd=()=>{ const n=plan?plan.length-off.size:0; send.disabled=!n; send.textContent=n?`שלח ${n} אימונים לשעון`:"שלח לשעון"; };
+  const upd=()=>{ const n=plan?plan.length-off.size:0; send.disabled=!n; send.textContent=n>1?`שלח ${n} אימונים לשעון`:n?"שלח אימון אחד לשעון":"שלח לשעון"; };
   s.querySelector("#pText").addEventListener("input",()=>{ off=new Set(); show(); });
+  const fill=txt=>{ s.querySelector("#pText").value=txt; off=new Set(); show(); };
+  s.querySelector("#pPaste").addEventListener("click",async()=>{ try{ const t=await navigator.clipboard.readText(); if(!t.trim()){ toast("הלוח ריק. העתק קודם את התשובה של ה-AI","err"); return; } fill(t); }catch(e){ toast("הדפדפן לא מאפשר הדבקה אוטומטית. לחץ לחיצה ארוכה בתיבה ובחר הדבק","err"); s.querySelector("#pText").focus(); } });
+  s.querySelector("#pFile").addEventListener("change",e=>{ const f=e.target.files[0]; if(!f) return; if(f.size>200000){ toast("הקובץ גדול מדי","err"); return; } const rd=new FileReader(); rd.onload=()=>fill(String(rd.result||"")); rd.readAsText(f); });
   s.querySelector("#pCopy").addEventListener("click",async()=>{ try{ await navigator.clipboard.writeText(PLAN_PROMPT); toast("ההנחיה הועתקה"); }catch(e){ s.querySelector("#pText").value=PLAN_PROMPT; toast("לא הצלחתי להעתיק. ההנחיה הודבקה בתיבה, העתק אותה משם","err"); } });
   send.addEventListener("click",async()=>{
     const list=plan.filter((w,i)=>!off.has(i)); if(!list.length) return;
     send.disabled=true; send.textContent="שולח…";
     const ok=await api("plan", r.id, {plan:list});
     if(ok){ list.forEach(w=>pending.workouts.push({runner:r.id,date:w.date,title:w.name,at:Date.now()})); savePending(); closeSheet(); renderAll();
-      toast(`${list.length} אימונים נשלחו. הם יופיעו בלוח ובשעון תוך כמה דקות`); }
+      toast(`${list.length>1?list.length+" אימונים נשלחו":"האימון נשלח"}. הם יופיעו בלוח ובשעון תוך כמה דקות`); }
     else upd();
   });
 }
