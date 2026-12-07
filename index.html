@@ -356,22 +356,23 @@ tbody tr.sel td{background:var(--accent-soft)}
 }
 
 /* ================= redesign layer ================= */
-/* opening animation: a runner comes at the camera and steps on it (once a day) */
-#intro{position:fixed;inset:0;z-index:9999;background:#15171a;overflow:hidden;cursor:pointer;animation:inOut 1.55s ease forwards}
+/* opening animation: running shoes come at the camera, a sole steps on it, the app opens (once a day) */
+#intro{position:fixed;inset:0;z-index:9999;background:#0b0c0e;overflow:hidden;cursor:pointer;perspective:900px;animation:inOut 1.75s ease forwards}
 #intro[hidden]{display:none}
-#intro svg{position:absolute;inset:0;width:100%;height:100%}
-#intro .dash{animation:dash .35s linear infinite}
-#intro .rn{transform:translate(50px,58px) scale(.3);animation:come .95s cubic-bezier(.55,0,.9,.6) forwards}
-#intro .lg.l{transform:translate(-3.6px,0);animation:stepL .19s ease-in-out infinite alternate}
-#intro .lg.r{transform:translate(3.6px,-3px);animation:stepR .19s ease-in-out infinite alternate}
-#intro .sole{position:absolute;left:50%;bottom:-10%;width:180vmax;height:180vmax;margin-left:-90vmax;border-radius:46% 46% 40% 40%;
-  background:repeating-linear-gradient(0deg,#0b0c0e 0 22px,#16181b 22px 30px);transform:translateY(60%) scale(.05);opacity:0;animation:stomp .32s .82s cubic-bezier(.3,0,.2,1) forwards}
-@keyframes come{to{transform:translate(50px,170px) scale(5.2)}}
-@keyframes stepL{from{transform:translate(-3.6px,0)}to{transform:translate(-3.4px,-3.2px) scale(.96)}}
-@keyframes stepR{from{transform:translate(3.4px,-3.2px) scale(.96)}to{transform:translate(3.6px,0)}}
-@keyframes dash{to{stroke-dashoffset:-8}}
-@keyframes stomp{0%{opacity:1;transform:translateY(60%) scale(.05)}100%{opacity:1;transform:translateY(0) scale(1)}}
-@keyframes inOut{0%,78%{opacity:1}100%{opacity:0;visibility:hidden}}
+#intro .in-cam,#intro .in-bob,#intro .in-photo{position:absolute;inset:0}
+#intro .in-cam{animation:dolly 1.05s cubic-bezier(.5,0,.9,.55) forwards}
+#intro .in-bob{animation:bob .18s ease-in-out infinite alternate}
+#intro .in-photo{inset:-6%;background:#202328 url("https://images.unsplash.com/photo-1556731329-62da0b1ae213?fm=jpg&q=70&w=1400&fit=crop&auto=format") center 70%/cover;filter:saturate(.85) contrast(1.05)}
+#intro .in-shade{position:absolute;inset:0;background:radial-gradient(ellipse at 50% 60%,rgba(0,0,0,0) 30%,rgba(0,0,0,.7) 100%),linear-gradient(to top,rgba(0,0,0,.55),rgba(0,0,0,0) 45%)}
+#intro .in-sole{position:absolute;left:50%;top:50%;width:150vmax;margin-left:-75vmax;margin-top:-160vmax;height:320vmax;transform-origin:50% 75%;
+  transform:translateY(55%) rotateX(68deg) scale(.08);opacity:0;animation:stomp .42s .62s cubic-bezier(.55,0,.25,1) forwards}
+#intro .in-sole svg{width:100%;height:100%;filter:drop-shadow(0 30px 60px rgba(0,0,0,.6))}
+#intro .in-mark{position:absolute;inset:0;display:grid;place-items:center;font-family:var(--fig);font-weight:700;font-size:96px;color:#fff;letter-spacing:.02em;opacity:0;animation:mark .5s 1.08s ease forwards}
+@keyframes dolly{from{transform:scale(1.02)}to{transform:scale(1.75) translateY(4%)}}
+@keyframes bob{from{transform:translateY(0)}to{transform:translateY(-1.4%)}}
+@keyframes stomp{0%{opacity:1;transform:translateY(55%) rotateX(68deg) scale(.08)}70%{opacity:1;transform:translateY(2%) rotateX(8deg) scale(1.08)}100%{opacity:1;transform:translateY(0) rotateX(0) scale(1)}}
+@keyframes mark{0%{opacity:0;transform:scale(.92)}40%{opacity:1;transform:none}100%{opacity:0;transform:scale(1.04)}}
+@keyframes inOut{0%,80%{opacity:1}100%{opacity:0;visibility:hidden}}
 .linkbtn{all:unset;cursor:pointer;color:var(--text-secondary);font-size:13px;text-decoration:underline;text-underline-offset:3px}
 .linkbtn:focus-visible{outline:2px solid var(--accent)}
 .wvk{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));border-top:1px solid var(--border);border-bottom:1px solid var(--border);margin:14px 0 0}
@@ -547,17 +548,21 @@ tbody tr.sel td{background:var(--surface-2)}
 </head>
 <body>
 <div id="intro" hidden aria-hidden="true">
-  <svg viewBox="0 0 100 160" preserveAspectRatio="xMidYMax slice">
-    <defs><linearGradient id="inG" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1d2025"/><stop offset="1" stop-color="#2c3037"/></linearGradient></defs>
-    <path d="M50 44 L-90 160 L190 160 Z" fill="url(#inG)"/>
-    <g stroke="#fff" stroke-opacity=".18" stroke-width=".45" fill="none"><path d="M50 44 L-20 160M50 44 L120 160"/><path class="dash" stroke-dasharray="2.5 4" d="M50 44 L50 160"/></g>
-    <g class="rn">
-      <ellipse cx="0" cy="1" rx="8" ry="1.4" fill="#000" opacity=".4"/>
-      <g class="lg l"><path d="M-2.8 -75 L2.8 -75 L1.5 -4.5 L-1.5 -4.5 Z" fill="#cfd3d9"/><path d="M-3 -5 h6 q1.4 0 1.4 1.8 v2.6 h-8.8 v-2.6 q0 -1.8 1.4 -1.8 z" fill="#fff"/><path d="M-4.4 -0.6 h8.8 v1.3 h-8.8 z" fill="#ef4f5f"/></g>
-      <g class="lg r"><path d="M-2.8 -75 L2.8 -75 L1.5 -4.5 L-1.5 -4.5 Z" fill="#b9bec6"/><path d="M-3 -5 h6 q1.4 0 1.4 1.8 v2.6 h-8.8 v-2.6 q0 -1.8 1.4 -1.8 z" fill="#eef0f2"/><path d="M-4.4 -0.6 h8.8 v1.3 h-8.8 z" fill="#ef4f5f"/></g>
-    </g>
-  </svg>
-  <div class="sole"></div>
+  <div class="in-cam"><div class="in-bob"><div class="in-photo"></div></div></div>
+  <div class="in-shade"></div>
+  <div class="in-sole"><svg viewBox="0 0 200 420" aria-hidden="true">
+    <defs>
+      <linearGradient id="soleG" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#2a2d33"/><stop offset="1" stop-color="#0d0e10"/></linearGradient>
+      <pattern id="lug" width="22" height="16" patternUnits="userSpaceOnUse" patternTransform="rotate(-8)"><path d="M2 12 L11 4 L20 12" fill="none" stroke="#3a3e46" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"/></pattern>
+      <clipPath id="soleC"><path id="soleP" d="M100 8 C150 8 178 50 178 112 C178 172 160 206 150 240 C143 266 160 300 160 342 C160 392 135 412 100 412 C65 412 40 392 40 342 C40 300 57 266 50 240 C40 206 22 172 22 112 C22 50 50 8 100 8 Z"/></clipPath>
+    </defs>
+    <use href="#soleP" fill="url(#soleG)"/>
+    <rect width="200" height="420" fill="url(#lug)" clip-path="url(#soleC)" opacity=".9"/>
+    <path d="M48 236 C70 226 130 226 152 236" stroke="#0b0c0e" stroke-width="14" fill="none" clip-path="url(#soleC)"/>
+    <use href="#soleP" fill="none" stroke="#ef4f5f" stroke-width="5"/>
+  </svg></div>
+  <div class="in-mark">42</div>
+</div>
 </div>
 <header>
   <div class="hwrap">
@@ -2157,9 +2162,10 @@ renderAll();
 /* opening animation, once a day; tap to skip; off for reduced motion */
 (function(){ const el=$("#intro"); if(!el) return; let last=""; const today=isoDay(new Date());
   try{ last=localStorage.getItem("md-intro")||""; }catch(e){}
-  if(last===today || matchMedia("(prefers-reduced-motion: reduce)").matches){ el.remove(); return; }
+  const force=/[?&]intro\b/.test(location.search);
+  if(!force && (last===today || matchMedia("(prefers-reduced-motion: reduce)").matches)){ el.remove(); return; }
   try{ localStorage.setItem("md-intro",today); }catch(e){}
-  el.hidden=false; const done=()=>el.remove(); el.addEventListener("animationend",e=>{ if(e.target===el) done(); }); el.addEventListener("click",done); setTimeout(done,2200); })();
+  el.hidden=false; const done=()=>el.remove(); el.addEventListener("animationend",e=>{ if(e.target===el) done(); }); el.addEventListener("click",done); setTimeout(done,2400); })();
 let tourDone=false, tour2Done=false; try{ tourDone=!!localStorage.getItem("md-tour"); tour2Done=!!localStorage.getItem("md-tour2"); }catch(e){}
 if(me && !tourDone) setTimeout(()=>startTour(false),700);
 else if(me && !tour2Done && document.querySelector(".view.active").id==="view-home") setTimeout(()=>startTour(true),900);
