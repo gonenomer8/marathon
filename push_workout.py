@@ -149,43 +149,60 @@ def upload_and_schedule(g, spec):
     print(f"workout uploaded and scheduled for {date}")
 
 
-def main():
-    runner = os.environ["RUNNER"]
-    if not re.fullmatch(r"[a-z][a-z0-9]{1,19}", runner):
-        sys.exit("bad runner")
-    spec = json.loads(base64.b64decode(os.environ["PAYLOAD"]).decode("utf-8"))
+def send_for(runner, spec):
     tokens = Path.home() / f".garminconnect-{runner}"
     if not tokens.exists():
-        sys.exit(f"{runner} is not connected to Garmin")
+        raise RuntimeError(f"{runner} is not connected to Garmin")
     g = Garmin()
     g.login(str(tokens))
 
     if spec.get("op") == "delete":
         remove_old(g, spec)
-        print("workout removed from the calendar")
+        print(f"{runner}: workout removed from the calendar")
         return
 
     if "plan" in spec:
         plan = spec["plan"]
         if not isinstance(plan, list) or not 1 <= len(plan) <= 16:
-            sys.exit("plan must have 1-16 workouts")
+            raise ValueError("plan must have 1-16 workouts")
         done = 0
         for w in plan:
             try:
                 upload_and_schedule(g, w)
                 done += 1
             except Exception as e:
-                print(f"{w.get('date')}: failed ({type(e).__name__}: {str(e)[:120]})")
+                print(f"{runner} {w.get('date')}: failed ({type(e).__name__}: {str(e)[:120]})")
             time.sleep(2)   # be gentle with Garmin
-        print(f"plan: {done}/{len(plan)} workouts uploaded and scheduled")
+        print(f"{runner}: plan {done}/{len(plan)} workouts uploaded and scheduled")
         if done == 0:
-            sys.exit(1)
+            raise RuntimeError("nothing was uploaded")
         return
 
     upload_and_schedule(g, spec)
+    print(f"{runner}: workout uploaded and scheduled")
     if spec.get("replace"):
         remove_old(g, spec["replace"])
-        print("old version removed")
+        print(f"{runner}: old version removed")
+
+
+def main():
+    # RUNNER is one id, or several separated by commas (coach sends to a group)
+    runners = [x.strip() for x in os.environ["RUNNER"].split(",") if x.strip()]
+    if not 1 <= len(runners) <= 8 or not all(re.fullmatch(r"[a-z][a-z0-9]{1,19}", x) for x in runners):
+        sys.exit("bad runner")
+    spec = json.loads(base64.b64decode(os.environ["PAYLOAD"]).decode("utf-8"))
+    if len(runners) > 1 and (spec.get("op") or spec.get("replace")):
+        sys.exit("edit/delete is for one runner at a time")
+    failed = []
+    for runner in runners:
+        try:
+            send_for(runner, spec)
+        except Exception as e:
+            print(f"{runner}: failed ({type(e).__name__}: {str(e)[:160]})")
+            failed.append(runner)
+        time.sleep(2)
+    if failed:
+        sys.exit("failed for: " + ", ".join(failed))
 
 
 if __name__ == "__main__":

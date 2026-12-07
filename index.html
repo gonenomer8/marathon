@@ -356,6 +356,24 @@ tbody tr.sel td{background:var(--accent-soft)}
 }
 
 /* ================= redesign layer ================= */
+/* opening animation: a runner comes at the camera and steps on it (once a day) */
+#intro{position:fixed;inset:0;z-index:9999;background:#15171a;overflow:hidden;cursor:pointer;animation:inOut 1.55s ease forwards}
+#intro[hidden]{display:none}
+#intro svg{position:absolute;inset:0;width:100%;height:100%}
+#intro .dash{animation:dash .35s linear infinite}
+#intro .rn{transform:translate(50px,58px) scale(.3);animation:come .95s cubic-bezier(.55,0,.9,.6) forwards}
+#intro .lg.l{transform:translate(-3.6px,0);animation:stepL .19s ease-in-out infinite alternate}
+#intro .lg.r{transform:translate(3.6px,-3px);animation:stepR .19s ease-in-out infinite alternate}
+#intro .sole{position:absolute;left:50%;bottom:-10%;width:180vmax;height:180vmax;margin-left:-90vmax;border-radius:46% 46% 40% 40%;
+  background:repeating-linear-gradient(0deg,#0b0c0e 0 22px,#16181b 22px 30px);transform:translateY(60%) scale(.05);opacity:0;animation:stomp .32s .82s cubic-bezier(.3,0,.2,1) forwards}
+@keyframes come{to{transform:translate(50px,170px) scale(5.2)}}
+@keyframes stepL{from{transform:translate(-3.6px,0)}to{transform:translate(-3.4px,-3.2px) scale(.96)}}
+@keyframes stepR{from{transform:translate(3.4px,-3.2px) scale(.96)}to{transform:translate(3.6px,0)}}
+@keyframes dash{to{stroke-dashoffset:-8}}
+@keyframes stomp{0%{opacity:1;transform:translateY(60%) scale(.05)}100%{opacity:1;transform:translateY(0) scale(1)}}
+@keyframes inOut{0%,78%{opacity:1}100%{opacity:0;visibility:hidden}}
+.linkbtn{all:unset;cursor:pointer;color:var(--text-secondary);font-size:13px;text-decoration:underline;text-underline-offset:3px}
+.linkbtn:focus-visible{outline:2px solid var(--accent)}
 .wvk{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));border-top:1px solid var(--border);border-bottom:1px solid var(--border);margin:14px 0 0}
 .wvk div{padding:10px 2px;display:flex;flex-direction:column;gap:2px}
 .wvk span{font-size:12px;color:var(--text-secondary)} .wvk b{font-size:16px;font-weight:600}
@@ -528,6 +546,19 @@ tbody tr.sel td{background:var(--surface-2)}
 </style>
 </head>
 <body>
+<div id="intro" hidden aria-hidden="true">
+  <svg viewBox="0 0 100 160" preserveAspectRatio="xMidYMax slice">
+    <defs><linearGradient id="inG" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1d2025"/><stop offset="1" stop-color="#2c3037"/></linearGradient></defs>
+    <path d="M50 44 L-90 160 L190 160 Z" fill="url(#inG)"/>
+    <g stroke="#fff" stroke-opacity=".18" stroke-width=".45" fill="none"><path d="M50 44 L-20 160M50 44 L120 160"/><path class="dash" stroke-dasharray="2.5 4" d="M50 44 L50 160"/></g>
+    <g class="rn">
+      <ellipse cx="0" cy="1" rx="8" ry="1.4" fill="#000" opacity=".4"/>
+      <g class="lg l"><path d="M-2.8 -75 L2.8 -75 L1.5 -4.5 L-1.5 -4.5 Z" fill="#cfd3d9"/><path d="M-3 -5 h6 q1.4 0 1.4 1.8 v2.6 h-8.8 v-2.6 q0 -1.8 1.4 -1.8 z" fill="#fff"/><path d="M-4.4 -0.6 h8.8 v1.3 h-8.8 z" fill="#ef4f5f"/></g>
+      <g class="lg r"><path d="M-2.8 -75 L2.8 -75 L1.5 -4.5 L-1.5 -4.5 Z" fill="#b9bec6"/><path d="M-3 -5 h6 q1.4 0 1.4 1.8 v2.6 h-8.8 v-2.6 q0 -1.8 1.4 -1.8 z" fill="#eef0f2"/><path d="M-4.4 -0.6 h8.8 v1.3 h-8.8 z" fill="#ef4f5f"/></g>
+    </g>
+  </svg>
+  <div class="sole"></div>
+</div>
 <header>
   <div class="hwrap">
     <div class="brand"><div class="logo">42</div><div><h1>לוח האימונים</h1><div class="sub" id="genInfo"></div></div></div>
@@ -1770,9 +1801,11 @@ async function api(action, runner, payloadObj){
   if(!pw) pw=await askPassword();
   for(let attempt=0; attempt<2; attempt++){
     try{
-      const r=await fetch(API,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({password:pw,action,runner:runner||"",payload:payloadObj?b64(payloadObj):""})});
+      let coach=""; try{ coach=localStorage.getItem("md-coach")||""; }catch(e){}
+      const r=await fetch(API,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({password:pw,action,runner:runner||"",payload:payloadObj?b64(payloadObj):"",coach})});
       if(r.status===401){ try{localStorage.removeItem("md-pw");}catch(e){} toast("סיסמה שגויה – נסה שוב","err"); pw=await askPassword(); continue; }
       const j=await r.json().catch(()=>({}));
+      if(r.status===403 && j.error==="coach"){ try{localStorage.removeItem("md-coach");}catch(e){} toast("רק המאמן יכול לשלוח לכמה מתאמנים. קוד המאמן חסר או שגוי","err"); return false; }
       if(!r.ok||!j.ok){ toast("משהו השתבש ("+(j.error||r.status)+"). נסה שוב בעוד דקה.","err"); return false; }
       return true;
     }catch(e){ toast("אין חיבור לשרת. בדוק אינטרנט ונסה שוב.","err"); return false; }
@@ -1871,6 +1904,7 @@ function openWorkoutBuilder(dateIso, opts){ opts=opts||{};
     <div id="wForm">${workoutForm(t,P)}</div>
     <div class="frow"><label>הערות לאימון <span class="muted">לא חובה</span></label><textarea class="finp" id="wNotes" rows="2" maxlength="400" style="font-size:14px;resize:vertical">${esc(opts.notes||"")}</textarea></div>
     <div class="wsum" id="wSum"></div>
+    ${opts.replace?"":targetsHtml()}
     <button class="btn-main" id="wSend">שלח לשעון</button>
     <p class="muted" style="font-size:12px;margin:8px 0 0;text-align:center">הקצבים המוצעים מחושבים מהתחזית שלך ל-10 ק"מ</p>`);
   const upd=()=>{ const st=readWorkout(s,t); s.querySelector("#wSum").textContent= st? describe(st) : "חסרים פרטים"; };
@@ -1896,6 +1930,9 @@ function openWorkoutBuilder(dateIso, opts){ opts=opts||{};
   s.addEventListener("focusin",e=>{ if(e.target.closest&&e.target.closest(".ptime")) e.target.select(); });
   s.addEventListener("focusout",e=>{ const el=e.target; if(el.closest&&el.closest(".ptime")&&el.id.endsWith("s")&&el.value.length===1) el.value=el.value.padStart(2,"0"); });
   if(opts.shape) fillBuilder(s,opts.shape);
+  const targets=opts.replace? ()=>[r.id] : bindTargets(s,r);
+  const sendLbl=()=>{ const t=targets(); s.querySelector("#wSend").textContent= t.length>1||t[0]!==r.id? `שלח ל${namesOf(t)}` : "שלח לשעון"; };
+  s.addEventListener("targets",sendLbl); sendLbl();
   s.addEventListener("input",upd); upd();
   s.querySelector("#wSend").addEventListener("click",async()=>{
     const steps=readWorkout(s,t), date=s.querySelector("#wDate").value, name=s.querySelector("#wName").value.trim()||TEMPLATES[t].name;
@@ -1903,10 +1940,11 @@ function openWorkoutBuilder(dateIso, opts){ opts=opts||{};
     const btn=s.querySelector("#wSend"); btn.disabled=true; btn.textContent="שולח…";
     const notes=s.querySelector("#wNotes").value.trim().replace(/"/g,"״");
     const body={date,name,steps,level:workoutTotals(steps,r).level}; if(notes) body.notes=notes; if(opts.replace) body.replace=opts.replace;
-    const ok=await api("workout", r.id, body);
-    if(ok){ pending.workouts.push({runner:r.id,date,title:name,at:Date.now()}); if(opts.replace) (pending.removedPlans=pending.removedPlans||[]).push({runner:r.id,scheduleId:opts.replace.scheduleId,at:Date.now()}); savePending(); closeSheet(); renderAll();
+    const tg=targets();
+    const ok=await api("workout", tg.join(","), body);
+    if(ok){ tg.forEach(id=>pending.workouts.push({runner:id,date,title:name,at:Date.now()})); if(opts.replace) (pending.removedPlans=pending.removedPlans||[]).push({runner:r.id,scheduleId:opts.replace.scheduleId,at:Date.now()}); savePending(); closeSheet(); renderAll();
       toast(`"${esc(name)}" נשלח. יופיע בשעון אחרי סנכרון, ובלוח תוך כמה דקות`); }
-    else { btn.disabled=false; btn.textContent="שלח לשעון"; }
+    else { btn.disabled=false; sendLbl(); }
   });
 }
 function openRaces(dateIso){
@@ -1937,6 +1975,31 @@ function openRaces(dateIso){
 }
 /* two-tap delete instead of a browser dialog */
 function confirmInline(b){ if(b.dataset.armed) return true; b.dataset.armed=1; b.textContent="למחוק?"; b.classList.add("armed"); setTimeout(()=>{ if(b.isConnected){ delete b.dataset.armed; b.innerHTML=ico("trash"); b.classList.remove("armed"); } },3000); return false; }
+/* ---------- coach: send to other runners ---------- */
+const coachOn=()=>{ try{ return !!localStorage.getItem("md-coach"); }catch(e){ return false; } };
+function targetsHtml(){ return `<div class="wblock" id="tgBox"></div>`; }
+function bindTargets(s, r){
+  const box=s.querySelector("#tgBox"); const sel=new Set([r.id]);
+  const draw=()=>{
+    if(!coachOn()){ box.innerHTML=`<button type="button" class="linkbtn" id="tgUnlock">אני המאמן: לשלוח גם למתאמנים אחרים</button>
+        <div id="tgCode" hidden style="margin-top:8px"><div class="pair"><input class="finp" type="password" id="tgIn" placeholder="קוד מאמן" autocomplete="off"><button type="button" class="chip" aria-pressed="true" id="tgOk">אישור</button></div></div>`;
+      box.querySelector("#tgUnlock").onclick=()=>{ box.querySelector("#tgCode").hidden=false; box.querySelector("#tgIn").focus(); };
+      box.querySelector("#tgOk").onclick=async()=>{ const v=box.querySelector("#tgIn").value.trim(); if(!v) return;
+        try{ localStorage.setItem("md-coach",v); }catch(e){}
+        const ok=await api("coach"); if(ok){ toast("מצב מאמן פעיל"); draw(); } };
+      return; }
+    const rs=runners.filter(x=>x.connected);
+    box.innerHTML=`<div class="wbh"><b>למי לשלוח</b><button type="button" class="linkbtn" id="tgOff">צא ממצב מאמן</button></div>
+      <div class="chips">${rs.map(x=>`<button type="button" class="chip" data-r="${x.id}" aria-pressed="${sel.has(x.id)}"><span class="dot" style="background:${rColor(x)}"></span>${esc(x.name)}${x.id===me?" (אני)":""}</button>`).join("")}</div>
+      <p class="muted" style="font-size:12.5px;margin:6px 0 0">כולם מקבלים את אותם קצבים. כל אחד יכול למחוק את האימון מהלוח שלו.</p>`;
+    box.querySelectorAll(".chip[data-r]").forEach(b=>b.onclick=()=>{ const id=b.dataset.r; if(sel.has(id)){ if(sel.size===1) return; sel.delete(id); } else sel.add(id); b.setAttribute("aria-pressed",sel.has(id)); s.dispatchEvent(new Event("targets")); });
+    box.querySelector("#tgOff").onclick=()=>{ try{ localStorage.removeItem("md-coach"); }catch(e){} sel.clear(); sel.add(r.id); draw(); s.dispatchEvent(new Event("targets")); };
+  };
+  draw();
+  return ()=> coachOn()? runners.filter(x=>sel.has(x.id)).map(x=>x.id) : [r.id];
+}
+const namesOf=ids=>ids.map(id=>(runners.find(x=>x.id===id)||{}).name||id).join(", ");
+
 /* ---------- paste a 2-week plan made with an AI chat ---------- */
 const PLAN_PROMPT=`תמיר את תוכנית האימונים לשבועיים הקרובים לפורמט JSON בדיוק כמו בדוגמה, בלי שום טקסט לפני או אחרי.
 כללים:
@@ -2019,6 +2082,7 @@ function openPlanImport(){
       <div class="chips" style="margin-bottom:6px"><button type="button" class="chip" aria-pressed="true" id="pPaste">${ico("list")} הדבק מהלוח</button><label class="chip" aria-pressed="false" style="cursor:pointer">${ico("plus")} בחר קובץ<input type="file" id="pFile" accept=".json,.txt,application/json,text/plain" hidden></label></div>
       <textarea class="finp" id="pText" rows="6" dir="ltr" placeholder='{"workouts":[ ... ]}' style="font-size:13px;resize:vertical"></textarea></div>
     <div id="pOut"></div>
+    ${targetsHtml()}
     <button class="btn-main" id="pSend" disabled>שלח לשעון</button>`);
   let plan=null, off=new Set();
   const out=s.querySelector("#pOut"), send=s.querySelector("#pSend");
@@ -2029,7 +2093,9 @@ function openPlanImport(){
       return `<label class="pw"><input type="checkbox" data-i="${i}" ${off.has(i)?"":"checked"}><span><b>${esc(w.name)}</b> <span class="muted">יום ${DAYS_FULL[d.getDay()]} <span class="num">${fmtDateShort(d)}</span>${clash?", כבר יש אימון ביום הזה":""}</span><br><span class="muted pwd">${w.level?`<b>${w.level}</b>. `:""}${esc(describe(w.steps))}</span></span></label>`; }).join("")}</div>`;
     out.querySelectorAll("input[type=checkbox]").forEach(c=>c.addEventListener("change",()=>{ const i=+c.dataset.i; c.checked?off.delete(i):off.add(i); upd(); }));
     upd(); };
-  const upd=()=>{ const n=plan?plan.length-off.size:0; send.disabled=!n; send.textContent=n>1?`שלח ${n} אימונים לשעון`:n?"שלח אימון אחד לשעון":"שלח לשעון"; };
+  const targets=bindTargets(s,r);
+  const upd=()=>{ const n=plan?plan.length-off.size:0, t=targets(), who=t.length>1||t[0]!==r.id?` ל${namesOf(t)}`:" לשעון"; send.disabled=!n; send.textContent=n>1?`שלח ${n} אימונים${who}`:n?`שלח אימון אחד${who}`:"שלח לשעון"; };
+  s.addEventListener("targets",()=>upd());
   s.querySelector("#pText").addEventListener("input",()=>{ off=new Set(); show(); });
   const fill=txt=>{ s.querySelector("#pText").value=txt; off=new Set(); show(); };
   s.querySelector("#pPaste").addEventListener("click",async()=>{ try{ const t=await navigator.clipboard.readText(); if(!t.trim()){ toast("הלוח ריק. העתק קודם את התשובה של ה-AI","err"); return; } fill(t); }catch(e){ toast("הדפדפן לא מאפשר הדבקה אוטומטית. לחץ לחיצה ארוכה בתיבה ובחר הדבק","err"); s.querySelector("#pText").focus(); } });
@@ -2038,8 +2104,9 @@ function openPlanImport(){
   send.addEventListener("click",async()=>{
     const list=plan.filter((w,i)=>!off.has(i)); if(!list.length) return;
     send.disabled=true; send.textContent="שולח…";
-    const ok=await api("plan", r.id, {plan:list});
-    if(ok){ list.forEach(w=>pending.workouts.push({runner:r.id,date:w.date,title:w.name,at:Date.now()})); savePending(); closeSheet(); renderAll();
+    const tg=targets();
+    const ok=await api("plan", tg.join(","), {plan:list});
+    if(ok){ tg.forEach(id=>list.forEach(w=>pending.workouts.push({runner:id,date:w.date,title:w.name,at:Date.now()}))); savePending(); closeSheet(); renderAll();
       toast(`${list.length>1?list.length+" אימונים נשלחו":"האימון נשלח"}. הם יופיעו בלוח ובשעון תוך כמה דקות`); }
     else upd();
   });
@@ -2087,6 +2154,12 @@ setTab(me? "home" : "overview");
 if(me){ /* tabs that show only "me" open on the home tab for the picker flow */ }
 if(!me) setTimeout(openPicker,50);
 renderAll();
+/* opening animation, once a day; tap to skip; off for reduced motion */
+(function(){ const el=$("#intro"); if(!el) return; let last=""; const today=isoDay(new Date());
+  try{ last=localStorage.getItem("md-intro")||""; }catch(e){}
+  if(last===today || matchMedia("(prefers-reduced-motion: reduce)").matches){ el.remove(); return; }
+  try{ localStorage.setItem("md-intro",today); }catch(e){}
+  el.hidden=false; const done=()=>el.remove(); el.addEventListener("animationend",e=>{ if(e.target===el) done(); }); el.addEventListener("click",done); setTimeout(done,2200); })();
 let tourDone=false, tour2Done=false; try{ tourDone=!!localStorage.getItem("md-tour"); tour2Done=!!localStorage.getItem("md-tour2"); }catch(e){}
 if(me && !tourDone) setTimeout(()=>startTour(false),700);
 else if(me && !tour2Done && document.querySelector(".view.active").id==="view-home") setTimeout(()=>startTour(true),900);

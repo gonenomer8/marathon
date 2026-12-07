@@ -10,9 +10,10 @@
     GH_TOKEN        secret   – GitHub token that may start workflows in the repo
     GH_REPO         text     – e.g. gonenomer8/marathon
     ALLOWED_ORIGIN  text     – e.g. https://gonenomer8.github.io
+    COACH_CODE      secret   – the coach's code; needed to send a workout to several runners at once
 */
 const RUNNER_ID = /^[a-z][a-z0-9]{1,19}$/;   // the list itself is runners.json in the repo
-const ACTIONS = ["workout", "plan", "race", "refresh", "check"];
+const ACTIONS = ["workout", "plan", "race", "refresh", "check", "coach"];
 
 function cors(env) {
   return {
@@ -43,11 +44,15 @@ export default {
 
     let body;
     try { body = await request.json(); } catch { return reply(env, 400, { ok: false, error: "bad json" }); }
-    const { password = "", action = "", runner = "", payload = "" } = body || {};
+    const { password = "", action = "", runner = "", payload = "", coach = "" } = body || {};
     if (!(await same(String(password), String(env.DASH_PASSWORD || "")))) return reply(env, 401, { ok: false, error: "password" });
     if (!ACTIONS.includes(action)) return reply(env, 400, { ok: false, error: "action" });
     if (action === "check") return reply(env, 200, { ok: true });
-    if (action !== "refresh" && !RUNNER_ID.test(runner)) return reply(env, 400, { ok: false, error: "runner" });
+    const coachOk = !!env.COACH_CODE && (await same(String(coach), String(env.COACH_CODE)));
+    if (action === "coach") return coachOk ? reply(env, 200, { ok: true }) : reply(env, 403, { ok: false, error: "coach" });
+    const list = String(runner).split(",");
+    if (action !== "refresh" && (!list.length || list.length > 8 || !list.every((x) => RUNNER_ID.test(x)))) return reply(env, 400, { ok: false, error: "runner" });
+    if (list.length > 1 && !(["workout", "plan"].includes(action) && coachOk)) return reply(env, 403, { ok: false, error: "coach" });
     if (typeof payload !== "string" || payload.length > (action === "plan" ? 60000 : 6000) || !/^[A-Za-z0-9+/=]*$/.test(payload)) return reply(env, 400, { ok: false, error: "payload" });
 
     const r = await fetch(`https://api.github.com/repos/${env.GH_REPO}/actions/workflows/actions.yml/dispatches`, {
