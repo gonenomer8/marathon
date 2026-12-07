@@ -55,6 +55,12 @@ jobs:
       - name: Pull data from Garmin
         run: uv run --python 3.12 --with https://github.com/Taxuspt/garmin_mcp/archive/a2ca5fcac34524b83814fe2fcf3d479f8a75983f.zip refresh_data.py
 
+      - name: Lock private data with personal passwords
+        env:
+          RUNNER_KEYS: ${{ secrets.RUNNER_KEYS }}
+          COACH_ID: omer
+        run: uv run --python 3.12 --with cryptography lock_data.py
+
       - name: Encrypt cache
         if: always()
         env:
@@ -93,6 +99,7 @@ jobs:
           sed -i 's|<html class="staticrypt-html">|<html class="staticrypt-html" dir="rtl" lang="he">|' site/index.html
           # install as an app on the phone ("add to home screen")
           cp pwa/* site/
+          cp intro/*.mp4 site/
           sed -i 's|<head>|<head><link rel="manifest" href="manifest.json"><link rel="apple-touch-icon" href="apple-touch-icon.png"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="מרתון 42"><meta name="apple-mobile-web-app-status-bar-style" content="default"><meta name="theme-color" content="#eceef1">|' site/index.html
           rm -f data.js cache.enc
 

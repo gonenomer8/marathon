@@ -13,7 +13,7 @@
     COACH_CODE      secret   – the coach's code; needed to send a workout to several runners at once
 */
 const RUNNER_ID = /^[a-z][a-z0-9]{1,19}$/;   // the list itself is runners.json in the repo
-const ACTIONS = ["workout", "plan", "race", "refresh", "check", "coach", "join", "approve"];
+const ACTIONS = ["workout", "plan", "race", "refresh", "check", "coach", "join", "approve", "setkey", "resetkey"];
 const JOIN_ID = /^u[a-z0-9]{5,12}$/;      // ids for runners who sign up from the phone
 
 function cors(env) {
@@ -45,14 +45,15 @@ export default {
 
     let body;
     try { body = await request.json(); } catch { return reply(env, 400, { ok: false, error: "bad json" }); }
-    const { password = "", action = "", runner = "", payload = "", coach = "" } = body || {};
+    const { password = "", action = "", runner = "", payload = "", coach = "", sig = "" } = body || {};
     if (!(await same(String(password), String(env.DASH_PASSWORD || "")))) return reply(env, 401, { ok: false, error: "password" });
     if (!ACTIONS.includes(action)) return reply(env, 400, { ok: false, error: "action" });
     if (action === "check") return reply(env, 200, { ok: true });
     const coachOk = !!env.COACH_CODE && (await same(String(coach), String(env.COACH_CODE)));
     if (action === "coach") return coachOk ? reply(env, 200, { ok: true }) : reply(env, 403, { ok: false, error: "coach" });
     if (action === "join" && (!JOIN_ID.test(runner) || payload.length > 4000)) return reply(env, 400, { ok: false, error: "join" });
-    if (action === "approve" && !coachOk) return reply(env, 403, { ok: false, error: "coach" });
+    if ((action === "approve" || action === "resetkey") && !coachOk) return reply(env, 403, { ok: false, error: "coach" });
+    if (typeof sig !== "string" || sig.length > 100 || !/^[A-Za-z0-9+/=]*$/.test(sig)) return reply(env, 400, { ok: false, error: "sig" });
     const list = String(runner).split(",");
     if (action !== "refresh" && (!list.length || list.length > 8 || !list.every((x) => RUNNER_ID.test(x)))) return reply(env, 400, { ok: false, error: "runner" });
     if (list.length > 1 && !(["workout", "plan"].includes(action) && coachOk)) return reply(env, 403, { ok: false, error: "coach" });
@@ -66,7 +67,7 @@ export default {
         "User-Agent": "marathon-dashboard",
         "X-GitHub-Api-Version": "2022-11-28",
       },
-      body: JSON.stringify({ ref: "main", inputs: { action, runner, payload } }),
+      body: JSON.stringify({ ref: "main", inputs: { action, runner, payload, sig, coach: coachOk ? "yes" : "" } }),
     });
     if (r.status !== 204) return reply(env, 502, { ok: false, error: "github " + r.status });
     return reply(env, 200, { ok: true });

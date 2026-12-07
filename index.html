@@ -358,23 +358,13 @@ tbody tr.sel td{background:var(--accent-soft)}
 /* ================= redesign layer ================= */
 .jstate{background:var(--surface-2);border-radius:12px;padding:12px 14px;margin:12px 0 4px;font-size:13.5px;line-height:1.6;text-align:start}
 .jstate.ok{box-shadow:inset 3px 0 0 var(--good)}
-/* opening animation: running shoes come at the camera, a sole steps on it, the app opens (once a day) */
-#intro{position:fixed;inset:0;z-index:9999;background:#0b0c0e;overflow:hidden;cursor:pointer;perspective:900px;animation:inOut 1.75s ease forwards}
+/* opening clip: three runners, a shoe steps on the camera, "42", the app (once a day) */
+#intro{position:fixed;inset:0;z-index:9999;background:#000;overflow:hidden;cursor:pointer;transition:opacity .45s ease}
 #intro[hidden]{display:none}
-#intro .in-cam,#intro .in-bob,#intro .in-photo{position:absolute;inset:0}
-#intro .in-cam{animation:dolly 1.05s cubic-bezier(.5,0,.9,.55) forwards}
-#intro .in-bob{animation:bob .18s ease-in-out infinite alternate}
-#intro .in-photo{inset:-6%;background:#202328 url("https://images.unsplash.com/photo-1556731329-62da0b1ae213?fm=jpg&q=70&w=1400&fit=crop&auto=format") center 70%/cover;filter:saturate(.85) contrast(1.05)}
-#intro .in-shade{position:absolute;inset:0;background:radial-gradient(ellipse at 50% 60%,rgba(0,0,0,0) 30%,rgba(0,0,0,.7) 100%),linear-gradient(to top,rgba(0,0,0,.55),rgba(0,0,0,0) 45%)}
-#intro .in-sole{position:absolute;left:50%;top:50%;width:150vmax;margin-left:-75vmax;margin-top:-160vmax;height:320vmax;transform-origin:50% 75%;
-  transform:translateY(55%) rotateX(68deg) scale(.08);opacity:0;animation:stomp .42s .62s cubic-bezier(.55,0,.25,1) forwards}
-#intro .in-sole svg{width:100%;height:100%;filter:drop-shadow(0 30px 60px rgba(0,0,0,.6))}
-#intro .in-mark{position:absolute;inset:0;display:grid;place-items:center;font-family:var(--fig);font-weight:700;font-size:96px;color:#fff;letter-spacing:.02em;opacity:0;animation:mark .5s 1.08s ease forwards}
-@keyframes dolly{from{transform:scale(1.02)}to{transform:scale(1.75) translateY(4%)}}
-@keyframes bob{from{transform:translateY(0)}to{transform:translateY(-1.4%)}}
-@keyframes stomp{0%{opacity:1;transform:translateY(55%) rotateX(68deg) scale(.08)}70%{opacity:1;transform:translateY(2%) rotateX(8deg) scale(1.08)}100%{opacity:1;transform:translateY(0) rotateX(0) scale(1)}}
-@keyframes mark{0%{opacity:0;transform:scale(.92)}40%{opacity:1;transform:none}100%{opacity:0;transform:scale(1.04)}}
-@keyframes inOut{0%,80%{opacity:1}100%{opacity:0;visibility:hidden}}
+#intro video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:45% 50%}
+#intro .in-mark{position:absolute;inset:0;display:grid;place-items:center;font-family:var(--fig);font-weight:700;font-size:104px;color:#fff;letter-spacing:.02em;opacity:0;transform:scale(.94);transition:opacity .25s ease,transform .6s cubic-bezier(.2,.7,.2,1)}
+#intro.mark .in-mark{opacity:1;transform:scale(1)}
+#intro.out{opacity:0}
 .linkbtn{all:unset;cursor:pointer;color:var(--text-secondary);font-size:13px;text-decoration:underline;text-underline-offset:3px}
 .linkbtn:focus-visible{outline:2px solid var(--accent)}
 .wvk{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));border-top:1px solid var(--border);border-bottom:1px solid var(--border);margin:14px 0 0}
@@ -550,19 +540,7 @@ tbody tr.sel td{background:var(--surface-2)}
 </head>
 <body>
 <div id="intro" hidden aria-hidden="true">
-  <div class="in-cam"><div class="in-bob"><div class="in-photo"></div></div></div>
-  <div class="in-shade"></div>
-  <div class="in-sole"><svg viewBox="0 0 200 420" aria-hidden="true">
-    <defs>
-      <linearGradient id="soleG" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#2a2d33"/><stop offset="1" stop-color="#0d0e10"/></linearGradient>
-      <pattern id="lug" width="22" height="16" patternUnits="userSpaceOnUse" patternTransform="rotate(-8)"><path d="M2 12 L11 4 L20 12" fill="none" stroke="#3a3e46" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"/></pattern>
-      <clipPath id="soleC"><path id="soleP" d="M100 8 C150 8 178 50 178 112 C178 172 160 206 150 240 C143 266 160 300 160 342 C160 392 135 412 100 412 C65 412 40 392 40 342 C40 300 57 266 50 240 C40 206 22 172 22 112 C22 50 50 8 100 8 Z"/></clipPath>
-    </defs>
-    <use href="#soleP" fill="url(#soleG)"/>
-    <rect width="200" height="420" fill="url(#lug)" clip-path="url(#soleC)" opacity=".9"/>
-    <path d="M48 236 C70 226 130 226 152 236" stroke="#0b0c0e" stroke-width="14" fill="none" clip-path="url(#soleC)"/>
-    <use href="#soleP" fill="none" stroke="#ef4f5f" stroke-width="5"/>
-  </svg></div>
+  <video muted playsinline preload="auto" disablepictureinpicture></video>
   <div class="in-mark">42</div>
 </div>
 </div>
@@ -730,6 +708,7 @@ tbody tr.sel td{background:var(--surface-2)}
   <div class="opts" id="pickerOpts"></div>
   <button class="btn-sec" id="pickerJoin" style="margin-top:10px">אני חדש כאן: הצטרפות</button>
   <button class="ghost" id="pickerSkip">רק להסתכל על כולם</button>
+  <button class="linkbtn" id="pickerOut" style="margin-top:6px;display:none">התנתק מהמכשיר הזה</button>
 </div></div>
 <script src="data.js"></script>
 <script>
@@ -1173,6 +1152,8 @@ function renderRunnerPage(){
     </div>
     ${state.rpSel?`<div class="card" id="rpDetail" style="margin-top:16px"></div>`:""}`;
   $("#rpBack").addEventListener("click",()=>goTab("overview"));
+  if(coachOn() && r.lock && r.lock.salt){ box.insertAdjacentHTML("beforeend",`<div style="margin:18px 2px"><button class="linkbtn" id="rpReset">אפס את הסיסמה האישית של ${esc(r.name)}</button></div>`);
+    $("#rpReset").addEventListener("click",async e=>{ if(!confirmAgain(e.target,"לחץ שוב כדי לאפס")) return; const ok=await api("resetkey", r.id); if(ok) toast("אופס. אחרי העדכון הבא הוא יוכל לקבוע סיסמה חדשה"); }); }
   box.querySelectorAll(".rl[data-id]").forEach(b=>b.addEventListener("click",()=>{ state.rpSel=+b.dataset.id; renderAll(); setTimeout(()=>{ const d=$("#rpDetail"); if(d) d.scrollIntoView({behavior:"smooth",block:"start"}); },40); }));
   if(state.rpSel){ const a=allActs.find(x=>x.id===state.rpSel), d=$("#rpDetail");
     if(a.cat==="run"){ renderDetail(d,a.id);
@@ -1465,12 +1446,15 @@ let me=null; try{ me=localStorage.getItem("md-me"); }catch(e){}
 function meRunner(){ return runners.find(r=>r.id===me)||null; }
 function renderMeBtn(){ const r=meRunner(); $("#meBtn").innerHTML = r? `<span class="avatar" style="width:22px;height:22px;font-size:11px;background:${rColor(r)}">${esc(r.name[0])}</span>${esc(r.name)}` : ico("user")+" מי אתה?"; }
 function openPicker(){
-  joinStateHtml();
+  joinStateHtml(); $("#pickerOut").style.display=myKey()?"":"none";
   $("#pickerOpts").innerHTML=runners.map(r=>`<button class="opt" data-id="${r.id}"><span class="avatar" style="width:30px;height:30px;background:${rColor(r)}">${esc(r.name[0])}</span>${esc(r.name)}</button>`).join("");
   $("#picker").style.display="grid";
-  document.querySelectorAll("#pickerOpts .opt").forEach(b=>b.addEventListener("click",()=>{ me=b.dataset.id; try{localStorage.setItem("md-me",me);}catch(e){} $("#picker").style.display="none"; state.actPeople=null; state.cmpPeople=null; renderMeBtn(); goTab("home");
+  document.querySelectorAll("#pickerOpts .opt").forEach(b=>b.addEventListener("click",()=>{ const rr=runners.find(x=>x.id===b.dataset.id);
+    if(rr && rr.lock && rr.lock.salt && !(myKey() && myKey().id===rr.id)){ $("#picker").style.display="none"; openLogin(rr); return; }
+    me=b.dataset.id; try{localStorage.setItem("md-me",me);}catch(e){} $("#picker").style.display="none"; state.actPeople=null; state.cmpPeople=null; renderMeBtn(); goTab("home");
     let td=false; try{ td=!!localStorage.getItem("md-tour"); }catch(e){} if(!td) setTimeout(()=>startTour(false),700); }));
 }
+$("#pickerOut").addEventListener("click",()=>{ try{ localStorage.removeItem("md-k"); localStorage.removeItem("md-me"); localStorage.removeItem("md-coach"); }catch(e){} location.reload(); });
 $("#pickerJoin").addEventListener("click",()=>{ $("#picker").style.display="none"; openJoin(); });
 $("#pickerSkip").addEventListener("click",()=>{ $("#picker").style.display="none"; me=null; try{localStorage.removeItem("md-me");}catch(e){} renderMeBtn(); goTab("overview"); });
 $("#meBtn").addEventListener("click",openPicker);
@@ -1537,6 +1521,7 @@ function renderHome(){
 
   box.innerHTML=`
   ${showPR.length?`<div class="celebrate"><div>שיא אישי חדש: ${showPR.map(([k,v])=>`${PRN[k]} ב-<b class="num">${k==="longest"?km(v.value).toFixed(1)+" ק\"מ":fmtDur(v.value)}</b>`).join(", ")}</div><button class="x" id="prX" aria-label="סגור">✕</button></div>`:""}
+  ${passwordBanner(r)}
   ${heroHtml(r,rc,statusLine(r,wk,wkPrev,L))}
   <div class="kpis" id="kpis">
     <div class="kpi"><div class="kl">ק"מ ריצה ב-7 ימים</div><div class="kv num">${wk.toFixed(1)}</div><div class="ks">${trendHtml(wk-wkPrev," ק\"מ")}</div></div>
@@ -1579,6 +1564,7 @@ function renderHome(){
   box.querySelectorAll(".wk[data-plan]").forEach(b=>b.addEventListener("click",()=>openPlan(b.dataset.plan)));
   const px=$("#prX"); if(px) px.addEventListener("click",()=>{ try{ localStorage.setItem("md-pr-seen",JSON.stringify(dismissed.concat(showPR.map(([k,v])=>k+v.date)))); }catch(e){} renderHome(); });
   $("#loadKpi").addEventListener("click",()=>openLoadPop($("#loadKpi")));
+  const spb=$("#setPwBtn"); if(spb) spb.addEventListener("click",()=>openSetPassword(meRunner()));
   $("#rankKpi").addEventListener("click",()=>{ goTab("overview"); setTimeout(()=>$("#leadCard").scrollIntoView({behavior:"smooth",block:"start"}),60); });
   renderCalendar($("#calMe"),[r],"me");
   $("#hAddW").addEventListener("click",()=>openWorkoutBuilder()); $("#hRaces").addEventListener("click",()=>openRaces()); $("#hPlan").addEventListener("click",()=>openPlanImport());
@@ -1814,9 +1800,11 @@ async function api(action, runner, payloadObj){
   for(let attempt=0; attempt<2; attempt++){
     try{
       let coach=""; try{ coach=localStorage.getItem("md-coach")||""; }catch(e){}
-      const r=await fetch(API,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({password:pw,action,runner:runner||"",payload:payloadObj?b64(payloadObj):"",coach})});
+      const payload=payloadObj?b64(payloadObj):"", sig=await signAction(`${action}|${runner||""}|${payload}`);
+      const r=await fetch(API,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({password:pw,action,runner:runner||"",payload,coach,sig})});
       if(r.status===401){ try{localStorage.removeItem("md-pw");}catch(e){} toast("סיסמה שגויה – נסה שוב","err"); pw=await askPassword(); continue; }
       const j=await r.json().catch(()=>({}));
+      if(!r.ok && j.error==="sig"){ toast("חתימה לא תקינה. התנתק והתחבר מחדש","err"); return false; }
       if(r.status===403 && j.error==="coach"){ try{localStorage.removeItem("md-coach");}catch(e){} toast("רק המאמן יכול לשלוח לכמה מתאמנים. קוד המאמן חסר או שגוי","err"); return false; }
       if(!r.ok||!j.ok){ toast("משהו השתבש ("+(j.error||r.status)+"). נסה שוב בעוד דקה.","err"); return false; }
       return true;
@@ -1986,7 +1974,71 @@ function openRaces(dateIso){
   s.querySelectorAll(".rdel").forEach(b=>b.addEventListener("click",()=>{ if(!confirmInline(b)) return; deleteRace(r,b.dataset.n,b.dataset.d); }));
 }
 /* two-tap delete instead of a browser dialog */
+function confirmAgain(b,label){ if(b.dataset.armed) return true; const old=b.innerHTML; b.dataset.armed=1; b.textContent=label||"בטוח? לחץ שוב"; setTimeout(()=>{ if(b.isConnected){ delete b.dataset.armed; b.innerHTML=old; } },3000); return false; }
 function confirmInline(b){ if(b.dataset.armed) return true; b.dataset.armed=1; b.textContent="למחוק?"; b.classList.add("armed"); setTimeout(()=>{ if(b.isConnected){ delete b.dataset.armed; b.innerHTML=ico("trash"); b.classList.remove("armed"); } },3000); return false; }
+/* ---------- personal passwords ---------- */
+const fromB64=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
+function myKey(){ try{ return JSON.parse(localStorage.getItem("md-k")||"null"); }catch(e){ return null; } }
+async function deriveKey(pw, saltB64){
+  const base=await crypto.subtle.importKey("raw",new TextEncoder().encode(pw),"PBKDF2",false,["deriveBits"]);
+  return u8b64(await crypto.subtle.deriveBits({name:"PBKDF2",hash:"SHA-256",salt:fromB64(saltB64),iterations:310000},base,256));
+}
+async function openSealed(keyB64, box){
+  const k=await crypto.subtle.importKey("raw",fromB64(keyB64),"AES-GCM",false,["decrypt"]);
+  return new Uint8Array(await crypto.subtle.decrypt({name:"AES-GCM",iv:fromB64(box.iv)},k,fromB64(box.ct)));
+}
+async function unlockRunner(r, keyB64, which){
+  if(!r.lock||!r.lock.wraps[which]) return false;
+  try{ const dk=await openSealed(keyB64, r.lock.wraps[which]);
+    const priv=JSON.parse(new TextDecoder().decode(await openSealed(u8b64(dk), r.lock.blob)));
+    r.sleep=priv.sleep||[]; r.planned=priv.planned||[]; r.unlocked=true; return true; }catch(e){ return false; }
+}
+async function unlockData(){
+  const k=myKey(); if(!k||k.id!==me) return;
+  const r=meRunner(); if(r && r.lock) await unlockRunner(r,k.k,"self");
+  if(D.coach && D.coach.id===me) for(const x of runners) if(x!==r && x.lock) await unlockRunner(x,k.k,"coach");
+}
+async function signAction(msg){
+  const k=myKey(); if(!k||k.id!==me) return "";
+  const mk=new Uint8Array(await crypto.subtle.digest("SHA-256",new Uint8Array([...new TextEncoder().encode("mac"),...fromB64(k.k)])));
+  const hk=await crypto.subtle.importKey("raw",mk,{name:"HMAC",hash:"SHA-256"},false,["sign"]);
+  return u8b64(await crypto.subtle.sign("HMAC",hk,new TextEncoder().encode(msg)));
+}
+function openLogin(r){
+  const s=openSheet(`<h3>כניסה בתור ${esc(r.name)}</h3>
+    <div class="frow"><label>הסיסמה האישית שלך</label><input class="finp" id="lgPw" type="password" dir="ltr" autocomplete="current-password"></div>
+    <button class="btn-main" id="lgGo">כניסה</button>
+    <p class="muted" style="font-size:12.5px;margin:10px 0 0">שכחת את הסיסמה? המאמן יכול לאפס אותה, ואז תקבע חדשה.</p>`);
+  const go=async()=>{ const pw=s.querySelector("#lgPw").value; if(!pw) return; const b=s.querySelector("#lgGo"); b.disabled=true; b.textContent="בודק…";
+    const k=await deriveKey(pw, r.lock.salt);
+    if(!(await unlockRunner(r,k,"self"))){ b.disabled=false; b.textContent="כניסה"; toast("סיסמה שגויה","err"); return; }
+    try{ localStorage.setItem("md-k",JSON.stringify({id:r.id,k})); localStorage.setItem("md-me",r.id); }catch(e){}
+    me=r.id; await unlockData(); closeSheet(); state.actPeople=null; state.cmpPeople=null; renderMeBtn(); goTab("home"); renderAll(); };
+  s.querySelector("#lgGo").addEventListener("click",go); s.querySelector("#lgPw").addEventListener("keydown",e=>{ if(e.key==="Enter") go(); });
+  setTimeout(()=>s.querySelector("#lgPw").focus(),100);
+}
+function openSetPassword(r){
+  if(!window.SIGNUP_KEY){ toast("האפשרות הזו עוד לא הופעלה","err"); return; }
+  const s=openSheet(`<h3>סיסמה אישית</h3>
+    <p class="muted" style="margin:4px 0 0;font-size:13.5px;line-height:1.6">עם סיסמה אישית רק אתה (והמאמן) רואה את פרטי השינה ואת האימונים המתוכננים שלך, ורק אתה יכול לשלוח אימונים לשעון שלך. הסיסמה לא יוצאת מהטלפון.</p>
+    <div class="frow"><label>סיסמה <span class="muted">לפחות 6 תווים</span></label><input class="finp" id="spA" type="password" dir="ltr" autocomplete="new-password"></div>
+    <div class="frow"><label>שוב את הסיסמה</label><input class="finp" id="spB" type="password" dir="ltr" autocomplete="new-password"></div>
+    <button class="btn-main" id="spGo">שמור סיסמה</button>`);
+  s.querySelector("#spGo").addEventListener("click",async()=>{ const a=s.querySelector("#spA").value, b=s.querySelector("#spB").value;
+    if(a.length<6) return toast("הסיסמה קצרה מדי","err"); if(a!==b) return toast("הסיסמאות לא זהות","err");
+    const btn=s.querySelector("#spGo"); btn.disabled=true; btn.textContent="שומר…";
+    const pk=await personalKey(a), sealed=await sealForServer({salt:pk.salt,key:pk.key});
+    const ok=await api("setkey", r.id, sealed);
+    if(ok){ try{ localStorage.setItem("md-k",JSON.stringify({id:r.id,k:pk.key})); }catch(e){} closeSheet(); toast("נשמר. הסיסמה תופעל אחרי העדכון הבא, בעוד כמה דקות"); renderAll(); }
+    else { btn.disabled=false; btn.textContent="שמור סיסמה"; } });
+}
+function passwordBanner(r){
+  if(!r||!window.SIGNUP_KEY) return "";
+  if(r.lock && r.lock.salt) return "";
+  const k=myKey(); if(k && k.id===r.id) return `<div class="jstate" style="margin:0 0 14px">הסיסמה האישית שלך תופעל אחרי העדכון הבא של הנתונים.</div>`;
+  return `<div class="jstate" style="margin:0 0 14px;display:flex;justify-content:space-between;align-items:center;gap:10px"><span>${D.coach&&r.lock?"פרטי השינה והאימונים המתוכננים שלך מוסתרים עד שתקבע סיסמה אישית.":"הנתונים הפרטיים שלך עוד לא מוגנים בסיסמה."}</span><button class="chip" aria-pressed="true" id="setPwBtn">קבע סיסמה</button></div>`;
+}
+
 /* ---------- sign-up from the phone ---------- */
 const u8b64=b=>{ const a=new Uint8Array(b instanceof ArrayBuffer?b:b.buffer); let s=""; for(const x of a) s+=String.fromCharCode(x); return btoa(s); };
 async function sealForServer(obj){
@@ -2060,7 +2112,7 @@ function pendingCard(){
   if(!coachOn()||!list.length){ box.innerHTML=""; return; }
   box.innerHTML=`<div class="card" style="margin-bottom:16px"><div class="card-head"><div><h2>ממתינים לאישור</h2><p class="desc">נרשמו מהטלפון וכבר מחוברים לגרמין</p></div></div>
     <div class="plist">${list.map(x=>`<div class="prow" style="cursor:default;grid-template-columns:1fr auto auto"><b>${esc(x.name)}</b><button class="chip" aria-pressed="true" data-ap="${x.id}" data-ok="1">אשר</button><button class="chip" aria-pressed="false" data-ap="${x.id}" data-ok="0">דחה</button></div>`).join("")}</div></div>`;
-  box.querySelectorAll("[data-ap]").forEach(b=>b.addEventListener("click",async()=>{ const ok=b.dataset.ok==="1"; if(!ok && !confirmInline(b)) return;
+  box.querySelectorAll("[data-ap]").forEach(b=>b.addEventListener("click",async()=>{ const ok=b.dataset.ok==="1"; if(!ok && !confirmAgain(b,"בטוח?")) return;
     b.disabled=true; const r=await api("approve", b.dataset.ap, {ok}); if(r){ toast(ok?"אושר. הוא יופיע אחרי העדכון הבא":"נדחה. הפרטים שלו נמחקו"); b.closest(".prow").remove(); } else b.disabled=false; }));
 }
 
@@ -2242,14 +2294,28 @@ let rt; addEventListener("resize",()=>{clearTimeout(rt); rt=setTimeout(renderAll
 setTab(me? "home" : "overview");
 if(me){ /* tabs that show only "me" open on the home tab for the picker flow */ }
 if(!me) setTimeout(openPicker,50);
+else { const mr=meRunner(), k=myKey();
+  if(mr && mr.lock && mr.lock.salt && !(k && k.id===me)){ me=null; try{ localStorage.removeItem("md-me"); }catch(e){} setTimeout(()=>openLogin(mr),50); }
+  else unlockData().then(()=>renderAll()); }
 renderAll();
-/* opening animation, once a day; tap to skip; off for reduced motion */
+/* opening clip, once a day; tap to skip; skipped on reduced motion or a slow connection */
 (function(){ const el=$("#intro"); if(!el) return; let last=""; const today=isoDay(new Date());
   try{ last=localStorage.getItem("md-intro")||""; }catch(e){}
   const force=/[?&]intro\b/.test(location.search);
   if(!force && (last===today || matchMedia("(prefers-reduced-motion: reduce)").matches)){ el.remove(); return; }
   try{ localStorage.setItem("md-intro",today); }catch(e){}
-  el.hidden=false; const done=()=>el.remove(); el.addEventListener("animationend",e=>{ if(e.target===el) done(); }); el.addEventListener("click",done); setTimeout(done,2400); })();
+  const v=el.querySelector("video"), tall=innerHeight>innerWidth; let started=false, done=false;
+  const finish=()=>{ if(done) return; done=true; el.classList.add("out"); setTimeout(()=>el.remove(),460); };
+  const mark=()=>{ el.classList.add("mark"); setTimeout(finish,700); };
+  el.hidden=false;
+  v.src=tall?"intro-tall.mp4":"intro-wide.mp4";
+  v.addEventListener("playing",()=>{ started=true; });
+  v.addEventListener("ended",mark);
+  v.addEventListener("error",finish);
+  const p=v.play(); if(p&&p.catch) p.catch(finish);
+  setTimeout(()=>{ if(!started) finish(); },1600);   /* slow connection: open the app instead of waiting */
+  setTimeout(finish,4500);
+  el.addEventListener("click",finish); })();
 let tourDone=false, tour2Done=false; try{ tourDone=!!localStorage.getItem("md-tour"); tour2Done=!!localStorage.getItem("md-tour2"); }catch(e){}
 if(me && !tourDone) setTimeout(()=>startTour(false),700);
 else if(me && !tour2Done && document.querySelector(".view.active").id==="view-home") setTimeout(()=>startTour(true),900);
