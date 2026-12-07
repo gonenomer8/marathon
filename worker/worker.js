@@ -13,7 +13,8 @@
     COACH_CODE      secret   – the coach's code; needed to send a workout to several runners at once
 */
 const RUNNER_ID = /^[a-z][a-z0-9]{1,19}$/;   // the list itself is runners.json in the repo
-const ACTIONS = ["workout", "plan", "race", "refresh", "check", "coach"];
+const ACTIONS = ["workout", "plan", "race", "refresh", "check", "coach", "join", "approve"];
+const JOIN_ID = /^u[a-z0-9]{5,12}$/;      // ids for runners who sign up from the phone
 
 function cors(env) {
   return {
@@ -50,6 +51,8 @@ export default {
     if (action === "check") return reply(env, 200, { ok: true });
     const coachOk = !!env.COACH_CODE && (await same(String(coach), String(env.COACH_CODE)));
     if (action === "coach") return coachOk ? reply(env, 200, { ok: true }) : reply(env, 403, { ok: false, error: "coach" });
+    if (action === "join" && (!JOIN_ID.test(runner) || payload.length > 4000)) return reply(env, 400, { ok: false, error: "join" });
+    if (action === "approve" && !coachOk) return reply(env, 403, { ok: false, error: "coach" });
     const list = String(runner).split(",");
     if (action !== "refresh" && (!list.length || list.length > 8 || !list.every((x) => RUNNER_ID.test(x)))) return reply(env, 400, { ok: false, error: "runner" });
     if (list.length > 1 && !(["workout", "plan"].includes(action) && coachOk)) return reply(env, 403, { ok: false, error: "coach" });

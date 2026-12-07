@@ -11,5 +11,7 @@ out.mkdir(exist_ok=True)
 import json, os
 api = os.environ.get("API_URL", "").strip()
 cfg = "window.API_URL = " + json.dumps(api) + ";\n"
+pub = here / "signup_pubkey.pem"
+cfg += "window.SIGNUP_KEY = " + json.dumps(pub.read_text(encoding="utf-8") if pub.exists() else "") + ";\n"
 (out / "index.html").write_text(html.replace(tag, "<script>\n" + cfg + data + "\n</script>"), encoding="utf-8")
 print("dist/index.html built")

@@ -32,6 +32,7 @@ jobs:
           GARMIN_TOKENS_SHAI: ${{ secrets.GARMIN_TOKENS_SHAI }}
           GARMIN_TOKENS_ASIDO: ${{ secrets.GARMIN_TOKENS_ASIDO }}
           GARMIN_TOKENS_ASAF: ${{ secrets.GARMIN_TOKENS_ASAF }}
+          GARMIN_TOKENS_EXTRA: ${{ secrets.GARMIN_TOKENS_EXTRA }}
         run: python3 restore_tokens.py
 
       - name: Restore cache (encrypted)

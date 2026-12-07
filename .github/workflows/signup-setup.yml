@@ -1,0 +1,37 @@
+name: Sign-up setup
+
+# One-time: creates the key pair for sign-up from the phone.
+# Needs the ADMIN_TOKEN secret (a token that may write repository secrets).
+on:
+  workflow_dispatch:
+    inputs:
+      force:
+        description: "type yes to replace existing keys"
+        required: false
+        default: "no"
+
+permissions:
+  contents: write
+  actions: write
+
+jobs:
+  setup:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+      - name: Create keys
+        env:
+          GH_TOKEN: ${{ secrets.ADMIN_TOKEN }}
+          FORCE: ${{ inputs.force }}
+        run: uv run --python 3.12 --with cryptography signup_setup.py
+      - name: Save the public key and rebuild
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          git config user.name "dashboard-bot"
+          git config user.email "dashboard-bot@users.noreply.github.com"
+          git add signup_pubkey.pem
+          git commit -m "Sign-up public key" || true
+          git pull --rebase && git push
+          gh workflow run update.yml --ref main

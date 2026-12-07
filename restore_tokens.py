@@ -14,14 +14,26 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 secrets = json.loads(os.environ.get("ALL_SECRETS") or "{}")
 
+# runners who signed up from the phone: one secret {id: {file: text}}
+extra = {}
+raw_extra = (os.environ.get("GARMIN_TOKENS_EXTRA") or "").strip()
+if raw_extra:
+    try:
+        extra = json.loads(base64.b64decode(raw_extra).decode("utf-8"))
+    except Exception:
+        print("GARMIN_TOKENS_EXTRA unreadable - skipped")
+
 for r in json.loads((HERE / "runners.json").read_text(encoding="utf-8")):
     rid = r["id"]
     key = f"GARMIN_TOKENS_{rid.upper()}"
     raw = (secrets.get(key) or os.environ.get(key) or "").strip()
-    if not raw:
+    if not raw and rid in extra:
+        files = extra[rid]
+    elif not raw:
         print(f"{rid}: no secret - skipped")
         continue
-    files = json.loads(base64.b64decode(raw).decode("utf-8"))
+    else:
+        files = json.loads(base64.b64decode(raw).decode("utf-8"))
     folder = Path.home() / f".garminconnect-{rid}"
     folder.mkdir(parents=True, exist_ok=True)
     for name, text in files.items():

@@ -356,6 +356,8 @@ tbody tr.sel td{background:var(--accent-soft)}
 }
 
 /* ================= redesign layer ================= */
+.jstate{background:var(--surface-2);border-radius:12px;padding:12px 14px;margin:12px 0 4px;font-size:13.5px;line-height:1.6;text-align:start}
+.jstate.ok{box-shadow:inset 3px 0 0 var(--good)}
 /* opening animation: running shoes come at the camera, a sole steps on it, the app opens (once a day) */
 #intro{position:fixed;inset:0;z-index:9999;background:#0b0c0e;overflow:hidden;cursor:pointer;perspective:900px;animation:inOut 1.75s ease forwards}
 #intro[hidden]{display:none}
@@ -587,6 +589,7 @@ tbody tr.sel td{background:var(--surface-2)}
 
   <!-- EVERYONE -->
   <section class="view active" id="view-overview">
+    <div id="pendingBox"></div>
     <div class="grid g2">
     <div class="card" data-key="lead" id="leadCard">
       <div class="card-head"><div><h2>טבלת השבוע</h2><p class="desc" id="leadDesc"></p></div></div>
@@ -723,7 +726,9 @@ tbody tr.sel td{background:var(--surface-2)}
 <div class="overlay" id="picker" style="display:none"><div class="picker">
   <div class="logo" style="margin:0 auto 12px;width:48px;height:48px;font-size:20px">42</div>
   <h2>מי אתה?</h2><p class="muted" style="margin:0">המסך הראשון יציג את הנתונים שלך</p>
+  <div id="joinState"></div>
   <div class="opts" id="pickerOpts"></div>
+  <button class="btn-sec" id="pickerJoin" style="margin-top:10px">אני חדש כאן: הצטרפות</button>
   <button class="ghost" id="pickerSkip">רק להסתכל על כולם</button>
 </div></div>
 <script src="data.js"></script>
@@ -1460,11 +1465,13 @@ let me=null; try{ me=localStorage.getItem("md-me"); }catch(e){}
 function meRunner(){ return runners.find(r=>r.id===me)||null; }
 function renderMeBtn(){ const r=meRunner(); $("#meBtn").innerHTML = r? `<span class="avatar" style="width:22px;height:22px;font-size:11px;background:${rColor(r)}">${esc(r.name[0])}</span>${esc(r.name)}` : ico("user")+" מי אתה?"; }
 function openPicker(){
+  joinStateHtml();
   $("#pickerOpts").innerHTML=runners.map(r=>`<button class="opt" data-id="${r.id}"><span class="avatar" style="width:30px;height:30px;background:${rColor(r)}">${esc(r.name[0])}</span>${esc(r.name)}</button>`).join("");
   $("#picker").style.display="grid";
   document.querySelectorAll("#pickerOpts .opt").forEach(b=>b.addEventListener("click",()=>{ me=b.dataset.id; try{localStorage.setItem("md-me",me);}catch(e){} $("#picker").style.display="none"; state.actPeople=null; state.cmpPeople=null; renderMeBtn(); goTab("home");
     let td=false; try{ td=!!localStorage.getItem("md-tour"); }catch(e){} if(!td) setTimeout(()=>startTour(false),700); }));
 }
+$("#pickerJoin").addEventListener("click",()=>{ $("#picker").style.display="none"; openJoin(); });
 $("#pickerSkip").addEventListener("click",()=>{ $("#picker").style.display="none"; me=null; try{localStorage.removeItem("md-me");}catch(e){} renderMeBtn(); goTab("overview"); });
 $("#meBtn").addEventListener("click",openPicker);
 function goTab(v){ const b=document.querySelector(`nav.tabs button[data-view="${v}"]`); if(b) b.click(); }
@@ -1980,6 +1987,83 @@ function openRaces(dateIso){
 }
 /* two-tap delete instead of a browser dialog */
 function confirmInline(b){ if(b.dataset.armed) return true; b.dataset.armed=1; b.textContent="למחוק?"; b.classList.add("armed"); setTimeout(()=>{ if(b.isConnected){ delete b.dataset.armed; b.innerHTML=ico("trash"); b.classList.remove("armed"); } },3000); return false; }
+/* ---------- sign-up from the phone ---------- */
+const u8b64=b=>{ const a=new Uint8Array(b instanceof ArrayBuffer?b:b.buffer); let s=""; for(const x of a) s+=String.fromCharCode(x); return btoa(s); };
+async function sealForServer(obj){
+  const pem=String(window.SIGNUP_KEY||"").replace(/-----[^-]+-----/g,"").replace(/\s/g,"");
+  const der=Uint8Array.from(atob(pem),c=>c.charCodeAt(0));
+  const pub=await crypto.subtle.importKey("spki",der,{name:"RSA-OAEP",hash:"SHA-256"},false,["encrypt"]);
+  const raw=crypto.getRandomValues(new Uint8Array(32)), iv=crypto.getRandomValues(new Uint8Array(12));
+  const k=await crypto.subtle.importKey("raw",raw,"AES-GCM",false,["encrypt"]);
+  const ct=await crypto.subtle.encrypt({name:"AES-GCM",iv},k,new TextEncoder().encode(JSON.stringify(obj)));
+  const ek=await crypto.subtle.encrypt({name:"RSA-OAEP"},pub,raw);
+  return {ek:u8b64(ek),iv:u8b64(iv),ct:u8b64(ct)};
+}
+async function personalKey(pw){   /* the dashboard password itself never leaves the phone */
+  const salt=crypto.getRandomValues(new Uint8Array(16));
+  const base=await crypto.subtle.importKey("raw",new TextEncoder().encode(pw),"PBKDF2",false,["deriveBits"]);
+  const bits=await crypto.subtle.deriveBits({name:"PBKDF2",hash:"SHA-256",salt,iterations:310000},base,256);
+  return {salt:u8b64(salt),key:u8b64(bits)};
+}
+const JOIN_REASONS={password:"המייל או הסיסמה של הגרמין לא נכונים",mfa:"בחשבון הגרמין מופעל אימות דו-שלבי, וההרשמה מהאתר עוד לא תומכת בזה",blocked:"גרמין חסם זמנית את ההתחברות. נסה שוב בעוד שעה",name:"חסר שם",decrypt:"תקלה בהצפנה. נסה שוב",error:"משהו השתבש בהתחברות לגרמין"};
+function myJoin(){ try{ return JSON.parse(localStorage.getItem("md-join")||"null"); }catch(e){ return null; } }
+function joinStateHtml(){
+  const box=$("#joinState"), j=myJoin(); if(!box) return; if(!j){ box.innerHTML=""; return; }
+  const live=runners.find(r=>r.id===j.id), st=(D.joins||{})[j.id];
+  if(live){ try{ localStorage.removeItem("md-join"); }catch(e){} box.innerHTML=`<div class="jstate ok"><b>ברוך הבא, ${esc(live.name)}!</b> המאמן אישר אותך. בחר את השם שלך למטה.</div>`; return; }
+  let msg;
+  if(!st || st.at < j.at) msg=`<b>ההרשמה בתהליך.</b> השרת מתחבר לגרמין שלך. זה לוקח כמה דקות, ואז צריך לרענן את הדף.`;
+  else if(st.status==="pending") msg=`<b>נרשמת בהצלחה.</b> מחכים שהמאמן יאשר אותך.`;
+  else if(st.status==="rejected") msg=`<b>ההרשמה לא אושרה.</b> אפשר לדבר עם המאמן.`;
+  else if(st.status==="failed") msg=`<b>ההרשמה לא הצליחה:</b> ${JOIN_REASONS[st.reason]||JOIN_REASONS.error}. <button class="linkbtn" id="joinRetry">לנסות שוב</button>`;
+  else msg=`<b>ההרשמה בתהליך.</b>`;
+  box.innerHTML=`<div class="jstate">${msg}</div>`;
+  const rb=$("#joinRetry"); if(rb) rb.onclick=()=>{ try{ localStorage.removeItem("md-join"); }catch(e){} $("#picker").style.display="none"; openJoin(); };
+}
+function openJoin(){
+  if(!window.SIGNUP_KEY){ toast("ההרשמה מהטלפון עוד לא הופעלה. דבר עם המאמן","err"); openPicker(); return; }
+  const s=openSheet(`<h3>הצטרפות לדשבורד</h3>
+    <p class="muted" style="margin:4px 0 0;font-size:13.5px;line-height:1.6">הדשבורד יקרא את נתוני האימונים והשינה מהגרמין שלך, ויוכל להכניס אימונים ללוח שלך. סיסמת הגרמין מוצפנת עוד בטלפון, משמשת פעם אחת להתחברות, ולא נשמרת.</p>
+    <div class="frow"><label>השם שיופיע בדשבורד</label><input class="finp" id="jName" maxlength="24" autocomplete="nickname"></div>
+    <div class="frow"><label>המייל של Garmin Connect</label><input class="finp" id="jMail" type="email" dir="ltr" autocomplete="username" inputmode="email"></div>
+    <div class="frow"><label>הסיסמה של Garmin Connect</label><input class="finp" id="jPw" type="password" dir="ltr" autocomplete="current-password">
+      <p class="muted" style="font-size:12px;margin:4px 0 0">נכנס לגרמין עם גוגל או אפל? צור קודם סיסמה באתר של גרמין דרך Forgot password.</p></div>
+    <div class="frow"><label>סיסמה אישית לדשבורד <span class="muted">לפחות 6 תווים</span></label><input class="finp" id="jMy" type="password" dir="ltr" autocomplete="new-password"></div>
+    <div class="frow"><label>שוב את הסיסמה האישית</label><input class="finp" id="jMy2" type="password" dir="ltr" autocomplete="new-password"></div>
+    <label class="pw" style="border:0"><input type="checkbox" id="jOk"><span style="font-size:13.5px">אני מסכים שהנתונים שלי יוצגו לחברי הקבוצה, ושהמאמן יוכל לשלוח אימונים לשעון שלי</span></label>
+    <button class="btn-main" id="jSend">הצטרף</button>`);
+  const v=id=>s.querySelector("#"+id).value;
+  s.querySelector("#jSend").addEventListener("click",async()=>{
+    const name=v("jName").trim(), mail=v("jMail").trim(), pw=v("jPw"), my=v("jMy"), my2=v("jMy2");
+    if(!name) return toast("צריך שם","err");
+    if(runners.some(r=>r.name===name)) return toast("כבר יש מתאמן בשם הזה. הוסף משהו לשם","err");
+    if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(mail)) return toast("המייל לא נראה תקין","err");
+    if(!pw) return toast("צריך את הסיסמה של הגרמין","err");
+    if(my.length<6) return toast("הסיסמה האישית קצרה מדי","err");
+    if(my!==my2) return toast("הסיסמאות האישיות לא זהות","err");
+    if(!s.querySelector("#jOk").checked) return toast("צריך לאשר את התנאים","err");
+    const btn=s.querySelector("#jSend"); btn.disabled=true; btn.textContent="מצפין ושולח…";
+    try{
+      const pk=await personalKey(my);
+      const sealed=await sealForServer({email:mail,password:pw,salt:pk.salt,key:pk.key});
+      const id="u"+Array.from(crypto.getRandomValues(new Uint8Array(7)),x=>"abcdefghijklmnopqrstuvwxyz0123456789"[x%36]).join("");
+      const ok=await api("join", id, Object.assign({name},sealed));
+      if(!ok){ btn.disabled=false; btn.textContent="הצטרף"; return; }
+      try{ localStorage.setItem("md-join",JSON.stringify({id,name,at:new Date().toISOString().slice(0,19)})); }catch(e){}
+      closeSheet(); toast("נשלח! תוך כמה דקות ההרשמה תסתיים, ואז המאמן יאשר אותך"); openPicker();
+    }catch(e){ toast("ההצפנה נכשלה בדפדפן הזה. נסה בדפדפן אחר","err"); btn.disabled=false; btn.textContent="הצטרף"; }
+  });
+}
+/* coach: approve sign-ups (on the "everyone" tab) */
+function pendingCard(){
+  const box=$("#pendingBox"); if(!box) return; const list=(D.pending||[]);
+  if(!coachOn()||!list.length){ box.innerHTML=""; return; }
+  box.innerHTML=`<div class="card" style="margin-bottom:16px"><div class="card-head"><div><h2>ממתינים לאישור</h2><p class="desc">נרשמו מהטלפון וכבר מחוברים לגרמין</p></div></div>
+    <div class="plist">${list.map(x=>`<div class="prow" style="cursor:default;grid-template-columns:1fr auto auto"><b>${esc(x.name)}</b><button class="chip" aria-pressed="true" data-ap="${x.id}" data-ok="1">אשר</button><button class="chip" aria-pressed="false" data-ap="${x.id}" data-ok="0">דחה</button></div>`).join("")}</div></div>`;
+  box.querySelectorAll("[data-ap]").forEach(b=>b.addEventListener("click",async()=>{ const ok=b.dataset.ok==="1"; if(!ok && !confirmInline(b)) return;
+    b.disabled=true; const r=await api("approve", b.dataset.ap, {ok}); if(r){ toast(ok?"אושר. הוא יופיע אחרי העדכון הבא":"נדחה. הפרטים שלו נמחקו"); b.closest(".prow").remove(); } else b.disabled=false; }));
+}
+
 /* ---------- coach: send to other runners ---------- */
 const coachOn=()=>{ try{ return !!localStorage.getItem("md-coach"); }catch(e){ return false; } };
 function targetsHtml(){ return `<div class="wblock" id="tgBox"></div>`; }
@@ -2146,7 +2230,7 @@ function renderAll(){
   const v=document.querySelector(".view.active").id;
   if(v==="view-home") renderHome();
   if(v==="view-runner") renderRunnerPage();
-  if(v==="view-overview"){ peopleChips("#ovChips",state.active,{}); renderOverview(); leaderboard(); sleepBoard(); renderCmpRunners();
+  if(v==="view-overview"){ peopleChips("#ovChips",state.active,{}); renderOverview(); leaderboard(); sleepBoard(); pendingCard(); renderCmpRunners();
     const ca=activeRunners().filter(r=>r.connected); $("#lgCalAll").innerHTML=ca.map(r=>`<span><i class="sw" style="background:${rColor(r)}"></i>${esc(r.name)}</span>`).join(""); renderCalendar($("#calAll"),ca,"all"); }
   if(v==="view-runs") renderRuns();
   if(v==="view-cmpRuns") renderCmpRuns();

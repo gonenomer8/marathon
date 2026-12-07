@@ -22,3 +22,11 @@ Manual update: Actions → Update dashboard → Run workflow.
 4. Run `make-secrets.ps1`, then `Get-Content "$HOME\Desktop\garmin-secrets-DELETE-ME\GARMIN_TOKENS_DANA.txt" -Raw | gh secret set GARMIN_TOKENS_DANA` and delete the folder.
 
 5. Add `GARMIN_TOKENS_DANA: ${{ secrets.GARMIN_TOKENS_DANA }}` next to the other GARMIN_TOKENS lines in `.github/workflows/update.yml` and `actions.yml` (GitHub blocks workflows that pass all secrets at once).
+
+## Sign-up from the phone
+
+One-time setup: create a fine-grained token (repo `marathon`, permission "Secrets: Read and write"),
+save it with `gh secret set ADMIN_TOKEN`, then run `gh workflow run signup-setup.yml --ref main`.
+A new runner taps "הצטרפות" on the site; the Garmin login is encrypted in the browser and used once
+by `join.py` in GitHub Actions. Tokens go to the secret `GARMIN_TOKENS_EXTRA`; the coach approves on
+the "כולם" tab (coach mode). The bot edits `runners.json` and `join-status.json` - do not overwrite them.

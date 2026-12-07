@@ -6,7 +6,7 @@ on:
   workflow_dispatch:
     inputs:
       action:
-        description: "workout | plan | race | refresh"
+        description: "workout | plan | race | refresh | join | approve"
         required: true
       runner:
         description: "runner id"
@@ -41,6 +41,7 @@ jobs:
           GARMIN_TOKENS_SHAI: ${{ secrets.GARMIN_TOKENS_SHAI }}
           GARMIN_TOKENS_ASIDO: ${{ secrets.GARMIN_TOKENS_ASIDO }}
           GARMIN_TOKENS_ASAF: ${{ secrets.GARMIN_TOKENS_ASAF }}
+          GARMIN_TOKENS_EXTRA: ${{ secrets.GARMIN_TOKENS_EXTRA }}
         run: python3 restore_tokens.py
 
       - name: Send workout(s) to Garmin
@@ -61,6 +62,39 @@ jobs:
           git config user.email "dashboard-bot@users.noreply.github.com"
           git add races.json
           git commit -m "Races updated (${RUNNER})" || true
+          git pull --rebase && git push
+
+      - name: Sign up a new runner (from the phone)
+        if: inputs.action == 'join'
+        env:
+          RUNNER: ${{ inputs.runner }}
+          PAYLOAD: ${{ inputs.payload }}
+          SIGNUP_PRIVATE_KEY: ${{ secrets.SIGNUP_PRIVATE_KEY }}
+          GARMIN_TOKENS_EXTRA: ${{ secrets.GARMIN_TOKENS_EXTRA }}
+          RUNNER_KEYS: ${{ secrets.RUNNER_KEYS }}
+          GH_TOKEN: ${{ secrets.ADMIN_TOKEN }}
+        run: |
+          uv run --python 3.12 --with garminconnect==0.3.21 --with cryptography join.py
+          git config user.name "dashboard-bot"
+          git config user.email "dashboard-bot@users.noreply.github.com"
+          git add runners.json join-status.json
+          git commit -m "Sign-up ${RUNNER}" || true
+          git pull --rebase && git push
+
+      - name: Approve or reject a sign-up
+        if: inputs.action == 'approve'
+        env:
+          RUNNER: ${{ inputs.runner }}
+          PAYLOAD: ${{ inputs.payload }}
+          GARMIN_TOKENS_EXTRA: ${{ secrets.GARMIN_TOKENS_EXTRA }}
+          RUNNER_KEYS: ${{ secrets.RUNNER_KEYS }}
+          GH_TOKEN: ${{ secrets.ADMIN_TOKEN }}
+        run: |
+          uv run --python 3.12 --with cryptography approve.py
+          git config user.name "dashboard-bot"
+          git config user.email "dashboard-bot@users.noreply.github.com"
+          git add runners.json join-status.json
+          git commit -m "Sign-up ${RUNNER} reviewed" || true
           git pull --rebase && git push
 
       - name: Rebuild the dashboard
