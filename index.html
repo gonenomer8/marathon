@@ -478,14 +478,23 @@ nav.tabs button .ti{display:inline-flex}
 .who .rn{background:none;border:0;padding:0;font:inherit;color:inherit;cursor:pointer;display:inline-flex;gap:6px;align-items:baseline}
 .who .rn .ed{font-size:12px;color:var(--axis)}
 .coachtag{display:inline-block;margin-inline-start:8px;padding:2px 8px;border-radius:999px;background:var(--ink);color:var(--surface-1);font-size:11.5px;font-weight:600;vertical-align:middle}
-.goalc .gl{display:grid;grid-template-columns:auto 1fr auto;gap:6px 14px;align-items:baseline;margin:4px 0 12px}
-.goalc .gl .k{color:var(--text-secondary);font-size:13.5px}
-.goalc .gl .v{font-family:var(--fig);font-weight:700;font-size:26px;line-height:1}
-.goalc .gl .p{color:var(--text-secondary);font-size:13px}
-.goalc .gap{font-weight:600}
-.goalc .gap.ok{color:var(--good,#1a7f4b)} .goalc .gap.near{color:var(--warning,#b86e00)} .goalc .gap.far{color:var(--text-secondary)}
-.goalc .gchart{max-width:420px}
-.goalc svg{display:block;width:100%;height:auto;max-height:150px}
+.goalc .gstrip{display:grid;grid-template-columns:repeat(3,1fr);border-top:1px solid var(--border);border-bottom:1px solid var(--border);margin:2px 0 14px}
+.goalc .gstrip>div{display:flex;flex-direction:column;gap:2px;padding:10px 4px}
+.goalc .gstrip>div+div{border-inline-start:1px solid var(--border);padding-inline-start:12px}
+.goalc .gstrip .k{font-size:12.5px;color:var(--text-secondary)}
+.goalc .gstrip b{font-family:var(--fig);font-weight:700;font-size:22px;line-height:1.1}
+.goalc .gstrip .p{font-size:12px;color:var(--text-secondary)}
+.goalc .gap.ok{color:var(--good,#1a7f4b)} .goalc .gap.near{color:var(--warning,#b86e00)} .goalc .gap.far{color:var(--text-primary)}
+.gch{display:grid;grid-template-columns:34px 1fr;grid-template-rows:86px 18px;column-gap:6px}
+.gy{position:relative} .gy span{position:absolute;right:0;transform:translateY(-50%);font-size:10.5px;color:var(--text-secondary);font-variant-numeric:tabular-nums}
+.gp{position:relative} .gp svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+.gp .gl{position:absolute;left:0;right:0;height:1px;background:var(--border)}
+.gp .gt{position:absolute;left:0;right:0;border-top:1.5px dashed var(--good,#1a7f4b)}
+.gp .gd{position:absolute;width:7px;height:7px;border-radius:50%;background:var(--ink);transform:translate(-50%,-50%)}
+.gx{grid-column:2;position:relative} .gx span{position:absolute;top:3px;transform:translateX(-50%);font-size:10.5px;color:var(--text-secondary);white-space:nowrap}
+.gx span:first-child{transform:none} .gx span:last-child{transform:translateX(-100%)}
+.gcap{display:flex;justify-content:space-between;gap:10px;margin-top:6px;font-size:11.5px;color:var(--text-secondary)}
+.gkey{display:inline-flex;align-items:center;gap:5px;white-space:nowrap} .gkey i{width:16px;border-top:1.5px dashed var(--good,#1a7f4b)}
 .wheels{display:flex;align-items:center;justify-content:center;gap:6px}
 .wheels select{width:auto;min-width:74px;text-align:center;font-size:22px;font-family:var(--fig);font-weight:600;padding:10px 8px}
 .wheels span{font-size:22px;font-weight:700}
@@ -1578,26 +1587,26 @@ function goalCardHtml(r){
   if(!tgt) return `<div class="card goalc" style="margin-bottom:16px"><div class="card-head"><div><h2>היעד שלי${goal?" ל"+esc(goal.name):""}</h2><p class="desc">קבע זמן יעד, ותראה כל שבוע כמה אתה קרוב אליו</p></div><button class="chip" aria-pressed="true" data-goal="1">קבע יעד</button></div></div>`;
   const pace=v=>fmtPace(v/42.195), diff=now? now-tgt : null;
   const cls=diff==null?"far":diff<=0?"ok":diff<=tgt*0.04?"near":"far";
-  const gapTxt=diff==null?"–":diff<=0?`מקדים ב-${fmtDur(-diff)}`:`עוד ${fmtDur(diff)}`;
-  /* last 12 weeks of the prediction as a small line, with the goal as a labelled dashed line */
+  const gapTxt=diff==null?"–":diff<=0?"−"+fmtDur(-diff):"+"+fmtDur(diff);
+  /* marathon time (y) by week (x) for the last 12 weeks; the goal is the green dashed line */
   const h=(r.predHist||[]).filter(x=>x[1]>0).slice(-12); let chart="";
-  if(h.length>1){ const W=300,H=110,L=44,R=8,T=10,B=22, vals=h.map(x=>x[1]).concat([tgt]);
-    const lo=Math.floor((Math.min(...vals)-60)/300)*300, hi=Math.ceil((Math.max(...vals)+60)/300)*300;
-    const x=i=>L+i*(W-L-R)/(h.length-1), y=v=>T+(v-lo)/(hi-lo)*(H-T-B);   /* faster (smaller) = higher */
-    const step=(hi-lo)>1800?900:300, ticks=[]; for(let v=Math.ceil(lo/step)*step; v<=hi; v+=step) ticks.push(v);
+  if(h.length>1){ const vals=h.map(x=>x[1]).concat([tgt]);
+    const span0=Math.max(...vals)-Math.min(...vals), step=span0>3000?1800:900;   /* lines on :00 / :15 / :30 / :45 */
+    const lo=Math.floor(Math.min(...vals)/step)*step, hi=Math.ceil((Math.max(...vals)+1)/step)*step, ticks=[]; for(let v=lo; v<=hi; v+=step) ticks.push(v);
+    const X=i=>i/(h.length-1)*100, Y=v=>(v-lo)/(hi-lo)*100;     /* faster (smaller) = higher */
     const hm=v=>Math.floor(v/3600)+":"+String(Math.floor(v%3600/60)).padStart(2,"0");
-    chart=`<div class="gchart"><svg style="direction:ltr" viewBox="0 0 ${W} ${H}" role="img" aria-label="הזמן הצפוי ב-12 השבועות האחרונים מול היעד">
-      ${ticks.map(v=>`<line x1="${L}" x2="${W-R}" y1="${y(v)}" y2="${y(v)}" stroke="var(--border)" stroke-width="1"/><text x="${L-6}" y="${y(v)+4}" text-anchor="end" font-size="10" fill="var(--text-secondary)">${hm(v)}</text>`).join("")}
-      <line x1="${L}" x2="${W-R}" y1="${y(tgt)}" y2="${y(tgt)}" stroke="var(--good,#1a7f4b)" stroke-dasharray="5 4" stroke-width="1.5"/>
-      <text x="${L+4}" y="${y(tgt)-5}" text-anchor="start" font-size="10.5" font-weight="600" fill="var(--good,#1a7f4b)">יעד ${fmtDur(tgt)}</text>
-      <polyline fill="none" stroke="var(--ink)" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" points="${h.map((p,i)=>x(i).toFixed(1)+","+y(p[1]).toFixed(1)).join(" ")}"/>
-      <circle cx="${x(h.length-1)}" cy="${y(h[h.length-1][1])}" r="3.5" fill="var(--ink)"/>
-      <text x="${L}" y="${H-6}" font-size="10" fill="var(--text-secondary)">${fmtDateShort(parseD(h[0][0]+" 12:00"))}</text><text x="${W-R}" y="${H-6}" text-anchor="end" font-size="10" fill="var(--text-secondary)">השבוע</text></svg>
-      <p class="muted" style="font-size:12px;margin:4px 0 0">הזמן הצפוי בכל שבוע. ככל שהקו עולה – מהר יותר, וכשהוא מגיע לקו הירוק – עמדת ביעד.</p></div>`; }
-  return `<div class="card goalc" style="margin-bottom:16px"><div class="card-head"><div><h2>היעד שלי${goal?" ל"+esc(goal.name):""}</h2><p class="desc">${pr&&pr.src==="est"?"הצפי: הערכה לפי הריצות שלך":"הצפי: תחזית גרמין"}</p></div><button class="linkbtn" data-goal="1">שינוי</button></div>
-    <div class="gl"><span class="k">יעד</span><span class="v num">${fmtDur(tgt)}</span><span class="p num">קצב ${pace(tgt)}</span>
-      <span class="k">צפוי היום</span><span class="v num">${now?fmtDur(now):"–"}</span><span class="p num">${now?"קצב "+pace(now):""}</span>
-      <span class="k">פער</span><span class="gap ${cls}" style="grid-column:2/-1">${gapTxt}</span></div>${chart}</div>`;
+    const every=Math.ceil(h.length/6);
+    chart=`<div class="gch" dir="ltr">
+      <div class="gy">${ticks.map(v=>`<span style="top:${Y(v)}%">${hm(v)}</span>`).join("")}</div>
+      <div class="gp">${ticks.map(v=>`<i class="gl" style="top:${Y(v)}%"></i>`).join("")}<i class="gt" style="top:${Y(tgt)}%"></i>
+        <svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><polyline fill="none" stroke="var(--ink)" stroke-width="2" vector-effect="non-scaling-stroke" stroke-linejoin="round" points="${h.map((p,i)=>X(i).toFixed(2)+","+Y(p[1]).toFixed(2)).join(" ")}"/></svg>
+        <b class="gd" style="left:100%;top:${Y(h[h.length-1][1])}%"></b></div>
+      <div class="gx">${h.map((p,i)=>(i%every===0&&h.length-1-i>=every)||i===h.length-1?`<span style="left:${X(i)}%">${i===h.length-1?"השבוע":fmtDateShort(parseD(p[0]+" 12:00"))}</span>`:"").join("")}</div>
+    </div><div class="gcap"><span>ציר אנכי: זמן מרתון צפוי · ציר אופקי: שבועות</span><span class="gkey"><i></i>יעד</span></div>`; }
+  return `<div class="card goalc" style="margin-bottom:16px"><div class="card-head"><div><h2>היעד שלי${goal?" ל"+esc(goal.name):""}</h2><p class="desc">${pr&&pr.src==="est"?"צפי לפי הריצות שלך":"צפי לפי גרמין"}</p></div><button class="linkbtn" data-goal="1">שינוי יעד</button></div>
+    <div class="gstrip"><div><span class="k">יעד</span><b class="num">${fmtDur(tgt)}</b><span class="p num">${pace(tgt)} לק"מ</span></div>
+      <div><span class="k">צפוי היום</span><b class="num">${now?fmtDur(now):"–"}</b><span class="p num">${now?pace(now)+" לק\"מ":""}</span></div>
+      <div><span class="k">פער</span><b class="num gap ${cls}">${gapTxt}</b><span class="p">${diff==null?"":diff<=0?"עומד ביעד":"דקות להוריד"}</span></div></div>${chart}</div>`;
 }
 function openTarget(r){
   const cur=tSec(r.target)||tSec("3:45:00"), H=Math.floor(cur/3600), M=Math.floor(cur%3600/60), S=cur%60;
