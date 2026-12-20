@@ -33,6 +33,7 @@ PAUSE = 0.25                       # seconds between uncached Garmin calls
 # ---------------------------------------------------------------------------
 
 from garminconnect import Garmin  # installed by uv from garmin_mcp's dependencies
+import tokencache
 
 
 def num(v, nd=1):
@@ -396,6 +397,7 @@ def fetch_runner(r):
     for x in out:
         cats[x["cat"]] = cats.get(x["cat"], 0) + 1
     print(f"   {len(out)} activities {cats}, {len(nights)} nights of sleep")
+    tokencache.save(r["id"], r["tokens"], g.client)
     return entry
 
 

@@ -11,6 +11,8 @@ import json
 import os
 from pathlib import Path
 
+from tokencache import source_hash, use_cached
+
 HERE = Path(__file__).resolve().parent
 secrets = json.loads(os.environ.get("ALL_SECRETS") or "{}")
 
@@ -27,7 +29,7 @@ for r in json.loads((HERE / "runners.json").read_text(encoding="utf-8")):
     rid = r["id"]
     key = f"GARMIN_TOKENS_{rid.upper()}"
     raw = (secrets.get(key) or os.environ.get(key) or "").strip()
-    if not raw and rid in extra:
+    if rid in extra:          # connected (again) from the phone: newer than a hand-made secret
         files = extra[rid]
     elif not raw:
         print(f"{rid}: no secret - skipped")
@@ -38,4 +40,9 @@ for r in json.loads((HERE / "runners.json").read_text(encoding="utf-8")):
     folder.mkdir(parents=True, exist_ok=True)
     for name, text in files.items():
         (folder / Path(name).name).write_text(text, encoding="utf-8")
-    print(f"{rid}: restored {len(files)} file(s)")
+    src = source_hash(files)
+    (folder / ".source").write_text(src)
+    if use_cached(rid, folder, src):
+        print(f"{rid}: restored (renewed sign-in from the cache)")
+    else:
+        print(f"{rid}: restored {len(files)} file(s) from the secret")

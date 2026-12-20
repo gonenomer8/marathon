@@ -155,7 +155,14 @@ def send_for(runner, spec):
         raise RuntimeError(f"{runner} is not connected to Garmin")
     g = Garmin()
     g.login(str(tokens))
+    try:
+        _send(g, runner, spec)
+    finally:
+        import tokencache
+        tokencache.save(runner, tokens, g.client)
 
+
+def _send(g, runner, spec):
     if spec.get("op") == "delete":
         remove_old(g, spec)
         print(f"{runner}: workout removed from the calendar")

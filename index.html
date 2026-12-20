@@ -550,7 +550,7 @@ tbody tr.sel td{background:var(--surface-2)}
     <div class="hspace"></div>
     <button class="pill" id="rangeBtn" aria-haspopup="true"></button>
     <button class="iconbtn" id="refreshBtn" title="עדכן עכשיו מגרמין" aria-label="עדכן עכשיו"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12a8 8 0 0 1-14 5.3M4 12a8 8 0 0 1 14-5.3M18 3v4h-4M6 21v-4h4"/></svg></button>
-    <button class="pill" id="meBtn" title="החלף משתמש"></button>
+    <button class="pill" id="meBtn" title="החשבון שלי"></button>
     <button class="iconbtn" id="themeBtn" title="מצב בהיר/כהה" aria-label="מצב בהיר/כהה"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 4a8 8 0 0 1 0 16z" fill="currentColor"/></svg></button>
   </div>
   <nav class="tabs" role="tablist">
@@ -703,12 +703,19 @@ tbody tr.sel td{background:var(--surface-2)}
 <div id="tooltip" role="status"></div>
 <div class="overlay" id="picker" style="display:none"><div class="picker">
   <div class="logo" style="margin:0 auto 12px;width:48px;height:48px;font-size:20px">42</div>
-  <h2>מי אתה?</h2><p class="muted" style="margin:0">המסך הראשון יציג את הנתונים שלך</p>
+  <h2 id="pkTitle">כניסה</h2>
   <div id="joinState"></div>
-  <div class="opts" id="pickerOpts"></div>
-  <button class="btn-sec" id="pickerJoin" style="margin-top:10px">אני חדש כאן: הצטרפות</button>
+  <div id="pkWho"></div>
+  <div id="pkLogin"><p class="muted" style="margin:0 0 8px">הקלד את הסיסמה האישית שלך</p>
+    <input class="finp" id="pkPw" type="password" dir="ltr" autocomplete="current-password" placeholder="סיסמה אישית" style="text-align:center">
+    <button class="btn-main" id="pkGo" style="margin-top:8px">כניסה</button>
+    <p class="muted" style="font-size:12px;margin:8px 0 0">שכחת? המאמן יכול לאפס את הסיסמה שלך</p></div>
+  <button class="btn-sec" id="pickerJoin" style="margin-top:12px">הרשמה או חיבור מחדש לגרמין</button>
+  <p class="muted" id="pkJoinHint" style="font-size:12px;margin:6px 0 0">גם למי שכבר ברשימה ואין לו סיסמה אישית, או שהגרמין שלו התנתק</p>
   <button class="ghost" id="pickerSkip">רק להסתכל על כולם</button>
   <button class="linkbtn" id="pickerOut" style="margin-top:6px;display:none">התנתק מהמכשיר הזה</button>
+  <div id="pkCoach" style="margin-top:14px"><button class="linkbtn" id="pkCoachBtn" style="font-size:12.5px">כניסת מאמן</button>
+    <div id="pkCoachBox" hidden style="margin-top:8px"><div class="pair"><input class="finp" type="password" id="pkCoachIn" placeholder="קוד מאמן" autocomplete="off" dir="ltr"><button type="button" class="chip" aria-pressed="true" id="pkCoachGo">כניסה</button></div></div></div>
 </div></div>
 <script src="data.js"></script>
 <script>
@@ -1153,7 +1160,14 @@ function renderRunnerPage(){
     ${state.rpSel?`<div class="card" id="rpDetail" style="margin-top:16px"></div>`:""}`;
   $("#rpBack").addEventListener("click",()=>goTab("overview"));
   if(coachOn() && r.lock && r.lock.salt){ box.insertAdjacentHTML("beforeend",`<div style="margin:18px 2px"><button class="linkbtn" id="rpReset">אפס את הסיסמה האישית של ${esc(r.name)}</button></div>`);
-    $("#rpReset").addEventListener("click",async e=>{ if(!confirmAgain(e.target,"לחץ שוב כדי לאפס")) return; const ok=await api("resetkey", r.id); if(ok) toast("אופס. אחרי העדכון הבא הוא יוכל לקבוע סיסמה חדשה"); }); }
+    $("#rpReset").addEventListener("click",async e=>{ if(!confirmAgain(e.target,"לחץ שוב כדי לאפס")) return; const ok=await api("resetkey", r.id); if(ok) toast("אופס. הוא יקבע סיסמה חדשה דרך \"הרשמה או חיבור מחדש\""); }); }
+  /* coach: a phone sign-up that is really someone already on the list -> move it to the old entry */
+  const olds=runners.filter(y=>y!==r && !/^u[a-z0-9]{5,12}$/.test(y.id));
+  if(coachOn() && /^u[a-z0-9]{5,12}$/.test(r.id) && olds.length){ const guess=olds.find(y=>r.name.startsWith(y.name)||y.name.startsWith(r.name));
+    box.insertAdjacentHTML("beforeend",`<div class="card" style="margin:18px 0 0"><h2 style="font-size:15px">כפילות?</h2><p class="muted" style="font-size:12.5px;margin:4px 0 10px">אם ${esc(r.name)} הוא בעצם רץ שכבר ברשימה, החיבור לגרמין והסיסמה שלו יעברו לשם, והרשומה הזאת תימחק.</p>
+      <div class="pair"><select class="finp" id="rpMerge">${olds.map(y=>`<option value="${y.id}"${guess===y?" selected":""}>${esc(y.name)}</option>`).join("")}</select><button class="chip" aria-pressed="true" id="rpMergeGo">איחוד</button></div></div>`);
+    $("#rpMergeGo").addEventListener("click",async e=>{ if(!confirmAgain(e.target,"לחץ שוב לאיחוד")) return; const into=$("#rpMerge").value;
+      const ok=await api("approve", r.id, {ok:true, merge:into}); if(ok) toast("מאחד. יופיע אחרי העדכון הבא, בעוד כמה דקות"); }); }
   box.querySelectorAll(".rl[data-id]").forEach(b=>b.addEventListener("click",()=>{ state.rpSel=+b.dataset.id; renderAll(); setTimeout(()=>{ const d=$("#rpDetail"); if(d) d.scrollIntoView({behavior:"smooth",block:"start"}); },40); }));
   if(state.rpSel){ const a=allActs.find(x=>x.id===state.rpSel), d=$("#rpDetail");
     if(a.cat==="run"){ renderDetail(d,a.id);
@@ -1444,16 +1458,47 @@ function leaderboard(){
 /* ---------- WHO AM I ---------- */
 let me=null; try{ me=localStorage.getItem("md-me"); }catch(e){}
 function meRunner(){ return runners.find(r=>r.id===me)||null; }
-function renderMeBtn(){ const r=meRunner(); $("#meBtn").innerHTML = r? `<span class="avatar" style="width:22px;height:22px;font-size:11px;background:${rColor(r)}">${esc(r.name[0])}</span>${esc(r.name)}` : ico("user")+" מי אתה?"; }
-function openPicker(){
-  joinStateHtml(); $("#pickerOut").style.display=myKey()?"":"none";
-  $("#pickerOpts").innerHTML=runners.map(r=>`<button class="opt" data-id="${r.id}"><span class="avatar" style="width:30px;height:30px;background:${rColor(r)}">${esc(r.name[0])}</span>${esc(r.name)}</button>`).join("");
-  $("#picker").style.display="grid";
-  document.querySelectorAll("#pickerOpts .opt").forEach(b=>b.addEventListener("click",()=>{ const rr=runners.find(x=>x.id===b.dataset.id);
-    if(rr && rr.lock && rr.lock.salt && !(myKey() && myKey().id===rr.id)){ $("#picker").style.display="none"; openLogin(rr); return; }
-    me=b.dataset.id; try{localStorage.setItem("md-me",me);}catch(e){} $("#picker").style.display="none"; state.actPeople=null; state.cmpPeople=null; renderMeBtn(); goTab("home");
-    let td=false; try{ td=!!localStorage.getItem("md-tour"); }catch(e){} if(!td) setTimeout(()=>startTour(false),700); }));
+function renderMeBtn(){ const r=meRunner(); $("#meBtn").innerHTML = r? `<span class="avatar" style="width:22px;height:22px;font-size:11px;background:${rColor(r)}">${esc(r.name[0])}</span>${esc(r.name)}` : ico("user")+" כניסה"; }
+const COACH_ID=()=> (D.coach&&D.coach.id)||"omer";
+const hasCoachCode=()=>{ try{ return !!localStorage.getItem("md-coach"); }catch(e){ return false; } };
+function loggedIn(){ const r=meRunner(); if(!r) return false; const k=myKey(); if(k&&k.id===r.id) return true;
+  if(r.id===COACH_ID() && hasCoachCode()) return true;   /* coach signed in with the coach code */
+  return false; }
+function enterAs(id){
+  me=id; try{ localStorage.setItem("md-me",me); }catch(e){} $("#picker").style.display="none";
+  state.actPeople=null; state.cmpPeople=null; renderMeBtn(); goTab("home"); renderAll();
+  let td=false; try{ td=!!localStorage.getItem("md-tour"); }catch(e){} if(!td) setTimeout(()=>startTour(false),700);
 }
+function openPicker(){
+  joinStateHtml();
+  const r=loggedIn()?meRunner():null;
+  $("#pkTitle").textContent=r?"מחובר":"כניסה";
+  $("#pkWho").innerHTML=r?`<p style="margin:6px 0 4px">מחובר בתור <b>${esc(r.name)}</b></p>`:"";
+  $("#pkLogin").style.display=r?"none":"";
+  $("#pkCoach").style.display=r?"none":""; $("#pkJoinHint").style.display=r?"none":"";
+  $("#pickerOut").style.display=r?"":"none";
+  $("#pickerJoin").style.display=r?"none":"";
+  $("#picker").style.display="grid";
+  if(!r) setTimeout(()=>$("#pkPw").focus(),80);
+}
+async function loginWithPassword(){
+  const pw=$("#pkPw").value; if(!pw) return; const b=$("#pkGo"); b.disabled=true; b.textContent="בודק…";
+  for(const x of runners.filter(y=>y.lock&&y.lock.salt)){
+    const k=await deriveKey(pw, x.lock.salt);
+    if(await unlockRunner(x,k,"self")){ try{ localStorage.setItem("md-k",JSON.stringify({id:x.id,k})); }catch(e){}
+      $("#pkPw").value=""; b.disabled=false; b.textContent="כניסה"; me=x.id; await unlockData(); enterAs(x.id); return; }
+  }
+  b.disabled=false; b.textContent="כניסה"; toast("הסיסמה לא נכונה","err");
+}
+$("#pkGo").addEventListener("click",loginWithPassword);
+$("#pkCoachBtn").addEventListener("click",()=>{ $("#pkCoachBox").hidden=false; $("#pkCoachIn").focus(); });
+async function coachLogin(){ const v=$("#pkCoachIn").value.trim(); if(!v) return;
+  try{ localStorage.setItem("md-coach",v); }catch(e){}
+  const ok=await api("coach"); if(!ok) return;
+  $("#pkCoachIn").value=""; enterAs(COACH_ID()); toast("נכנסת כמאמן"); }
+$("#pkCoachGo").addEventListener("click",coachLogin);
+$("#pkCoachIn").addEventListener("keydown",e=>{ if(e.key==="Enter") coachLogin(); });
+$("#pkPw").addEventListener("keydown",e=>{ if(e.key==="Enter") loginWithPassword(); });
 $("#pickerOut").addEventListener("click",()=>{ try{ localStorage.removeItem("md-k"); localStorage.removeItem("md-me"); localStorage.removeItem("md-coach"); }catch(e){} location.reload(); });
 $("#pickerJoin").addEventListener("click",()=>{ $("#picker").style.display="none"; openJoin(); });
 $("#pickerSkip").addEventListener("click",()=>{ $("#picker").style.display="none"; me=null; try{localStorage.removeItem("md-me");}catch(e){} renderMeBtn(); goTab("overview"); });
@@ -2062,7 +2107,9 @@ function myJoin(){ try{ return JSON.parse(localStorage.getItem("md-join")||"null
 function joinStateHtml(){
   const box=$("#joinState"), j=myJoin(); if(!box) return; if(!j){ box.innerHTML=""; return; }
   const live=runners.find(r=>r.id===j.id), st=(D.joins||{})[j.id];
-  if(live){ try{ localStorage.removeItem("md-join"); }catch(e){} box.innerHTML=`<div class="jstate ok"><b>ברוך הבא, ${esc(live.name)}!</b> המאמן אישר אותך. בחר את השם שלך למטה.</div>`; return; }
+  const into=st&&st.status==="approved"&&String(st.reason||"").startsWith("merged:")?String(st.reason).slice(7):"";
+  const target=live||(into&&runners.find(r=>r.id===into));
+  if(target){ try{ localStorage.removeItem("md-join"); }catch(e){} box.innerHTML=`<div class="jstate ok"><b>ברוך הבא, ${esc(target.name)}!</b> המאמן אישר אותך. היכנס עם הסיסמה האישית שבחרת.</div>`; return; }
   let msg;
   if(!st || st.at < j.at) msg=`<b>ההרשמה בתהליך.</b> השרת מתחבר לגרמין שלך. זה לוקח כמה דקות, ואז צריך לרענן את הדף.`;
   else if(st.status==="pending") msg=`<b>נרשמת בהצלחה.</b> מחכים שהמאמן יאשר אותך.`;
@@ -2074,9 +2121,9 @@ function joinStateHtml(){
 }
 function openJoin(){
   if(!window.SIGNUP_KEY){ toast("ההרשמה מהטלפון עוד לא הופעלה. דבר עם המאמן","err"); openPicker(); return; }
-  const s=openSheet(`<h3>הצטרפות לדשבורד</h3>
+  const s=openSheet(`<h3>הרשמה או חיבור מחדש</h3>
     <p class="muted" style="margin:4px 0 0;font-size:13.5px;line-height:1.6">הדשבורד יקרא את נתוני האימונים והשינה מהגרמין שלך, ויוכל להכניס אימונים ללוח שלך. סיסמת הגרמין מוצפנת עוד בטלפון, משמשת פעם אחת להתחברות, ולא נשמרת.</p>
-    <div class="frow"><label>השם שיופיע בדשבורד</label><input class="finp" id="jName" maxlength="24" autocomplete="nickname"></div>
+    <div class="frow"><label>השם שלך (אם אתה כבר ברשימה – אותו שם)</label><input class="finp" id="jName" maxlength="24" autocomplete="nickname"></div>
     <div class="frow"><label>המייל של Garmin Connect</label><input class="finp" id="jMail" type="email" dir="ltr" autocomplete="username" inputmode="email"></div>
     <div class="frow"><label>הסיסמה של Garmin Connect</label><input class="finp" id="jPw" type="password" dir="ltr" autocomplete="current-password">
       <p class="muted" style="font-size:12px;margin:4px 0 0">נכנס לגרמין עם גוגל או אפל? צור קודם סיסמה באתר של גרמין דרך Forgot password.</p></div>
@@ -2110,18 +2157,21 @@ function openJoin(){
 function pendingCard(){
   const box=$("#pendingBox"); if(!box) return; const list=(D.pending||[]);
   if(!coachOn()||!list.length){ box.innerHTML=""; return; }
-  box.innerHTML=`<div class="card" style="margin-bottom:16px"><div class="card-head"><div><h2>ממתינים לאישור</h2><p class="desc">נרשמו מהטלפון וכבר מחוברים לגרמין</p></div></div>
-    <div class="plist">${list.map(x=>`<div class="prow" style="cursor:default;grid-template-columns:1fr auto auto"><b>${esc(x.name)}</b><button class="chip" aria-pressed="true" data-ap="${x.id}" data-ok="1">אשר</button><button class="chip" aria-pressed="false" data-ap="${x.id}" data-ok="0">דחה</button></div>`).join("")}</div></div>`;
+  box.innerHTML=`<div class="card" style="margin-bottom:16px"><div class="card-head"><div><h2>ממתינים לאישור</h2><p class="desc">נרשמו מהטלפון וכבר מחוברים לגרמין. מי שכבר ברשימה: בחר את השם שלו, והחיבור החדש יישמר אצלו</p></div></div>
+    <div class="plist">${list.map(x=>{ const spare=runners.filter(y=>!/^u[a-z0-9]{5,12}$/.test(y.id)||!y.connected), guess=spare.find(y=>x.name.startsWith(y.name)||y.name.startsWith(x.name));
+      return `<div class="prow" style="cursor:default;grid-template-columns:1fr auto auto"><span><b>${esc(x.name)}</b>${spare.length?`<br><label class="muted" style="font-size:12.5px">זה בעצם: <select class="finp" data-merge="${x.id}" style="display:inline-block;width:auto;padding:4px 8px;font-size:12.5px"><option value="">מתאמן חדש</option>${spare.map(y=>`<option value="${y.id}"${guess===y?" selected":""}>${esc(y.name)} (כבר ברשימה)</option>`).join("")}</select></label>`:""}</span><button class="chip" aria-pressed="true" data-ap="${x.id}" data-ok="1">אשר</button><button class="chip" aria-pressed="false" data-ap="${x.id}" data-ok="0">דחה</button></div>`; }).join("")}</div></div>`;
   box.querySelectorAll("[data-ap]").forEach(b=>b.addEventListener("click",async()=>{ const ok=b.dataset.ok==="1"; if(!ok && !confirmAgain(b,"בטוח?")) return;
-    b.disabled=true; const r=await api("approve", b.dataset.ap, {ok}); if(r){ toast(ok?"אושר. הוא יופיע אחרי העדכון הבא":"נדחה. הפרטים שלו נמחקו"); b.closest(".prow").remove(); } else b.disabled=false; }));
+    const sel=box.querySelector(`[data-merge="${b.dataset.ap}"]`), merge=ok&&sel?sel.value:"";
+    b.disabled=true; const r=await api("approve", b.dataset.ap, merge?{ok,merge}:{ok}); if(r){ toast(ok?(merge?"אושר וחובר לרץ הקיים. יופיע אחרי העדכון הבא":"אושר. הוא יופיע אחרי העדכון הבא"):"נדחה. הפרטים שלו נמחקו"); b.closest(".prow").remove(); } else b.disabled=false; }));
 }
 
 /* ---------- coach: send to other runners ---------- */
-const coachOn=()=>{ try{ return !!localStorage.getItem("md-coach"); }catch(e){ return false; } };
+const coachOn=()=> me===COACH_ID() && hasCoachCode();
 function targetsHtml(){ return `<div class="wblock" id="tgBox"></div>`; }
 function bindTargets(s, r){
   const box=s.querySelector("#tgBox"); const sel=new Set([r.id]);
   const draw=()=>{
+    if(!coachOn() && me!==COACH_ID()){ box.innerHTML=""; return; }
     if(!coachOn()){ box.innerHTML=`<button type="button" class="linkbtn" id="tgUnlock">אני המאמן: לשלוח גם למתאמנים אחרים</button>
         <div id="tgCode" hidden style="margin-top:8px"><div class="pair"><input class="finp" type="password" id="tgIn" placeholder="קוד מאמן" autocomplete="off"><button type="button" class="chip" aria-pressed="true" id="tgOk">אישור</button></div></div>`;
       box.querySelector("#tgUnlock").onclick=()=>{ box.querySelector("#tgCode").hidden=false; box.querySelector("#tgIn").focus(); };
@@ -2295,7 +2345,7 @@ setTab(me? "home" : "overview");
 if(me){ /* tabs that show only "me" open on the home tab for the picker flow */ }
 if(!me) setTimeout(openPicker,50);
 else { const mr=meRunner(), k=myKey();
-  if(mr && mr.lock && mr.lock.salt && !(k && k.id===me)){ me=null; try{ localStorage.removeItem("md-me"); }catch(e){} setTimeout(()=>openLogin(mr),50); }
+  if(!mr || !loggedIn()){ me=null; try{ localStorage.removeItem("md-me"); }catch(e){} setTimeout(openPicker,50); }
   else unlockData().then(()=>renderAll()); }
 renderAll();
 /* opening clip, once a day; tap to skip; skipped on reduced motion or a slow connection */
