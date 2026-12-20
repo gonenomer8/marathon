@@ -265,7 +265,8 @@ tbody tr.sel td{background:var(--accent-soft)}
 
 /* picker + onboarding */
 .overlay{position:fixed;inset:0;z-index:200;background:rgba(10,12,16,.55);display:grid;place-items:center;backdrop-filter:blur(4px)}
-.picker{background:var(--surface-1);border-radius:26px;padding:28px;max-width:440px;width:92%;text-align:center;box-shadow:var(--shadow)}
+.picker{position:relative;background:var(--surface-1);border-radius:26px;padding:28px;max-width:440px;width:92%;text-align:center;box-shadow:var(--shadow)}
+.pk-x{position:absolute;top:12px;left:12px;width:40px;height:40px;border-radius:50%;border:0;background:var(--surface-2);color:var(--ink);font-size:22px;line-height:1;cursor:pointer;display:grid;place-items:center}
 .picker h2{margin:0 0 6px;font-size:21px}
 .picker .opts{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;margin:18px 0 12px}
 .picker .opt{all:unset;cursor:pointer;display:flex;align-items:center;gap:10px;justify-content:center;padding:14px;border-radius:16px;border:1px solid var(--border);background:var(--surface-2);font-weight:700;font-size:15px}
@@ -702,6 +703,7 @@ tbody tr.sel td{background:var(--surface-2)}
 </main>
 <div id="tooltip" role="status"></div>
 <div class="overlay" id="picker" style="display:none"><div class="picker">
+  <button class="pk-x" id="pkClose" aria-label="סגור" style="display:none">×</button>
   <div class="logo" style="margin:0 auto 12px;width:48px;height:48px;font-size:20px">42</div>
   <h2 id="pkTitle">כניסה</h2>
   <div id="joinState"></div>
@@ -1477,6 +1479,7 @@ function openPicker(){
   $("#pkLogin").style.display=r?"none":"";
   $("#pkCoach").style.display=r?"none":""; $("#pkJoinHint").style.display=r?"none":"";
   $("#pickerOut").style.display=r?"":"none";
+  $("#pkClose").style.display=r?"":"none"; $("#pickerSkip").style.display=r?"none":"";
   $("#pickerJoin").style.display=r?"none":"";
   $("#picker").style.display="grid";
   if(!r) setTimeout(()=>$("#pkPw").focus(),80);
@@ -1500,6 +1503,11 @@ $("#pkCoachGo").addEventListener("click",coachLogin);
 $("#pkCoachIn").addEventListener("keydown",e=>{ if(e.key==="Enter") coachLogin(); });
 $("#pkPw").addEventListener("keydown",e=>{ if(e.key==="Enter") loginWithPassword(); });
 $("#pickerOut").addEventListener("click",()=>{ try{ localStorage.removeItem("md-k"); localStorage.removeItem("md-me"); localStorage.removeItem("md-coach"); }catch(e){} location.reload(); });
+/* logged in: the window is just "who am I" - close with ×, outside tap or Esc */
+const closePicker=()=>{ if(loggedIn()) $("#picker").style.display="none"; };
+$("#pkClose").addEventListener("click",closePicker);
+$("#picker").addEventListener("click",e=>{ if(e.target.id==="picker") closePicker(); });
+document.addEventListener("keydown",e=>{ if(e.key==="Escape" && $("#picker").style.display!=="none") closePicker(); });
 $("#pickerJoin").addEventListener("click",()=>{ $("#picker").style.display="none"; openJoin(); });
 $("#pickerSkip").addEventListener("click",()=>{ $("#picker").style.display="none"; me=null; try{localStorage.removeItem("md-me");}catch(e){} renderMeBtn(); goTab("overview"); });
 $("#meBtn").addEventListener("click",openPicker);
