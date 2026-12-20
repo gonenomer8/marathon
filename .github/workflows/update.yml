@@ -90,16 +90,18 @@ jobs:
         env:
           DASHBOARD_PASSWORD: ${{ secrets.DASHBOARD_PASSWORD }}
         run: |
-          npx --yes staticrypt@3 dist/index.html -p "$DASHBOARD_PASSWORD" --short -d site --remember 30 \
+          npx --yes staticrypt@3 dist/index.html -p "$DASHBOARD_PASSWORD" --short -d site --remember 365 \
             --template-title "לוח האימונים למרתון" \
             --template-instructions "הדשבורד מוגן בסיסמה" \
             --template-placeholder "סיסמה" \
             --template-button "כניסה" \
-            --template-remember "זכור אותי ל-30 יום" \
+            --template-remember "זכור אותי" \
             --template-error "סיסמה שגויה" \
             --template-color-primary "#111317" \
             --template-color-secondary "#eceef1"
           sed -i 's|<html class="staticrypt-html">|<html class="staticrypt-html" dir="rtl" lang="he">|' site/index.html
+          # "remember me" ticked by default, so nobody has to type the site password again
+          sed -i 's|id="staticrypt-remember"|id="staticrypt-remember" checked|' site/index.html
           # install as an app on the phone ("add to home screen")
           cp pwa/* site/
           cp intro/*.mp4 site/

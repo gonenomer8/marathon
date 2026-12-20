@@ -13,6 +13,7 @@ No passwords are read or stored here.
 """
 import datetime as dt
 import json
+import re
 import sys
 import time
 from pathlib import Path
@@ -27,6 +28,7 @@ RUNNERS = [dict(r, tokens=HOME / f".garminconnect-{r['id']}")
            for r in json.loads((HERE / "runners.json").read_text(encoding="utf-8"))]
 # Races per runner live in races.json (edited from the website, or by hand)
 RACES_FILE = HERE / "races.json"
+PROFILE_FILE = HERE / "profile.json"   # training blocks + goal time per runner
 CACHE_DIR = HERE / "cache"
 SLEEP_REFRESH_DAYS = 3             # re-ask Garmin for the last N nights
 PAUSE = 0.25                       # seconds between uncached Garmin calls
@@ -185,6 +187,35 @@ def predictions_for(g):
             "half": p.get("timeHalfMarathon"), "marathon": p.get("timeMarathon")}
 
 
+def secs(v):
+    try:
+        v = float(v)
+        return int(v) if v > 0 else None
+    except (TypeError, ValueError):
+        return None
+
+
+def pred_history(g, cache, today):
+    """Garmin's marathon prediction for each day (kept in the cache), one point per week."""
+    have = cache.data
+    start = (today - dt.timedelta(days=360)).isoformat() if not have else (today - dt.timedelta(days=10)).isoformat()
+    rows = call(g.get_race_predictions, max(start, START_DATE), today.isoformat(), "daily")
+    if isinstance(rows, dict):
+        rows = rows.get("predictions") or rows.get("racePredictions") or [rows]
+    for x in rows or []:
+        if not isinstance(x, dict):
+            continue
+        day = str(x.get("calendarDate") or x.get("date") or x.get("fromCalendarDate") or "")[:10]
+        v = secs(x.get("timeMarathon") or x.get("marathonTime"))
+        if re.fullmatch(r"\d{4}-\d{2}-\d{2}", day) and v:
+            have[day] = v
+    weeks = {}
+    for day in sorted(have):
+        d = dt.date.fromisoformat(day)
+        weeks[(d - dt.timedelta(days=(d.weekday() + 1) % 7)).isoformat()] = [day, have[day]]
+    return list(weeks.values())
+
+
 def hr_zones_for(g):
     try:
         zones = g.connectapi("/biometric-service/heartRateZones")
@@ -338,7 +369,7 @@ def fetch_runner(r):
     g = Garmin()
     g.login(str(r["tokens"]))
     today = dt.date.today()
-    c = {k: Cache(f"{r['id']}-{k}") for k in ("laps", "sets", "zones", "sleep", "vo2", "route", "workouts")}
+    c = {k: Cache(f"{r['id']}-{k}") for k in ("laps", "sets", "zones", "sleep", "vo2", "route", "workouts", "predhist")}
 
     acts = g.get_activities_by_date(START_DATE, today.isoformat()) or []
     out = []
@@ -385,7 +416,8 @@ def fetch_runner(r):
     vo2 = [{"date": d, "value": v} for d in run_days if (v := vo2_for(g, d, c["vo2"]))]
 
     entry.update({"connected": True, "activities": out, "sleep": nights, "vo2max": vo2,
-                  "predictions": predictions_for(g), "records": records_for(g),
+                  "predictions": predictions_for(g), "predHist": pred_history(g, c["predhist"], today),
+                  "records": records_for(g),
                   "garminLoad": garmin_load_for(g, today.isoformat()),
                   "planned": planned_for(g, today, c["workouts"])})
     for cc in c.values():
@@ -411,6 +443,14 @@ def main():
             print("   (the token may have expired - this runner needs to run connect-garmin.cmd again)")
             runners.append({"id": r["id"], "name": r["name"], "connected": False,
                             "activities": [], "sleep": [], "error": True})
+    # training blocks and goal time per runner (set from the website)
+    prof = json.loads(PROFILE_FILE.read_text(encoding="utf-8")) if PROFILE_FILE.exists() else {}
+    for x in runners:
+        p = prof.get(x["id"]) or {}
+        if p.get("blocks"):
+            x["blocks"] = p["blocks"]
+        if p.get("target"):
+            x["target"] = p["target"]
     data = {
         "generated": dt.datetime.now(dt.timezone.utc).isoformat(timespec="seconds"),
         "startDate": START_DATE,

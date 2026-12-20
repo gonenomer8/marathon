@@ -469,6 +469,25 @@ nav.tabs button .ti{display:inline-flex}
 .track .lab{position:absolute;top:30px;transform:translateX(50%);font-size:11.5px;color:var(--text-secondary);white-space:nowrap}
 .track .lab.end{transform:none}
 .track .lab.st{transform:none}
+.bands{position:relative;height:24px;margin:8px 0 0}
+.bands .bd{position:absolute;top:0;height:24px;border-radius:6px;background:var(--surface-3);color:var(--text-secondary);font-size:11.5px;font-weight:600;display:flex;align-items:center;justify-content:center;overflow:hidden;white-space:nowrap;box-shadow:inset 0 0 0 2px var(--surface-1)}
+.bands .bd.past{background:var(--surface-2);color:var(--axis)}
+.bands .bd.cur{background:var(--ink);color:var(--surface-1)}
+.bandnow{display:flex;justify-content:space-between;align-items:center;gap:10px;margin:10px 2px 0;font-size:13.5px}
+.bandnow b{font-weight:600}
+.who .rn{background:none;border:0;padding:0;font:inherit;color:inherit;cursor:pointer;display:inline-flex;gap:6px;align-items:baseline}
+.who .rn .ed{font-size:12px;color:var(--axis)}
+.coachtag{display:inline-block;margin-inline-start:8px;padding:2px 8px;border-radius:999px;background:var(--ink);color:var(--surface-1);font-size:11.5px;font-weight:600;vertical-align:middle}
+.goalc .gl{display:grid;grid-template-columns:auto 1fr auto;gap:6px 14px;align-items:baseline;margin:4px 0 12px}
+.goalc .gl .k{color:var(--text-secondary);font-size:13.5px}
+.goalc .gl .v{font-family:var(--fig);font-weight:700;font-size:26px;line-height:1}
+.goalc .gl .p{color:var(--text-secondary);font-size:13px}
+.goalc .gap{font-weight:600}
+.goalc .gap.ok{color:var(--good,#1a7f4b)} .goalc .gap.near{color:var(--warning,#b86e00)} .goalc .gap.far{color:var(--text-secondary)}
+.goalc svg{display:block;width:100%;height:auto}
+.blkrow{display:grid;grid-template-columns:1fr auto;gap:6px;padding:10px 0;border-bottom:1px solid var(--border)}
+.blkrow .dates{display:flex;gap:6px;align-items:center;grid-column:1/-1}
+.blkrow .dates input{flex:1;min-width:0}
 .kpis{gap:1px;background:var(--border);border:1px solid var(--border);border-radius:var(--radius);overflow:hidden;grid-template-columns:repeat(4,minmax(0,1fr))}
 .kpi{border:0;border-radius:0;box-shadow:none;padding:14px 16px}
 .kpi .kv{font-size:34px;line-height:1}
@@ -745,6 +764,13 @@ const NS="http://www.w3.org/2000/svg";
 /* ---------- state ---------- */
 const runners = D.runners.map((r,i)=>Object.assign({slot:i},r));
 runners.forEach(r=>{ r.colorVar = "--r-"+r.id; if(!css(r.colorVar)) r.colorVar="--c"+(4+(r.slot%5)); });
+/* name / blocks / goal time changed on this phone: show them until the server data catches up */
+let profEdits={}; try{ profEdits=JSON.parse(localStorage.getItem("md-prof")||"{}"); }catch(e){}
+function applyProfEdits(){ const gen=D.generated||""; for(const id in profEdits){ const e=profEdits[id], r=runners.find(x=>x.id===id); if(!r) continue;
+  for(const k of ["name","blocks","target"]) if(e[k]!==undefined && (e[k+"At"]||"")>gen){ if(e[k]===null) delete r[k]; else r[k]=e[k]; } } }
+applyProfEdits();
+function saveProfEdit(id,k,v){ const e=profEdits[id]=profEdits[id]||{}; e[k]=v; e[k+"At"]=new Date().toISOString().slice(0,19)+"+00:00";
+  try{ localStorage.setItem("md-prof",JSON.stringify(profEdits)); }catch(x){} const r=runners.find(x=>x.id===id); if(r){ if(v===null) delete r[k]; else r[k]=v; } }
 const state = { weeks:4, actPeople:null, cmpPeople:null, from:null, to:null, active:new Set(runners.filter(r=>r.connected).map(r=>r.id)), sort:{key:"date",dir:-1}, selRun:null, picks:[], cat:"all", stageRunner:null };
 const rColor = r=>css(r.colorVar);
 
@@ -1065,7 +1091,7 @@ function runnerCardHtml(r){
   }
 
 function renderOverview(){
-  $("#runnerList").innerHTML=`<div class="plist">${runners.filter(r=>r.id!==me).map(r=>{ const last=allActs.find(x=>x.runner===r);
+  $("#runnerList").innerHTML=`<div class="plist">${runners.filter(r=>r.id!==me && r.connected).map(r=>{ const last=allActs.find(x=>x.runner===r);
       return `<button class="prow" data-rid="${r.id}"><span class="dot" style="background:${rColor(r)}"></span><span><b>${esc(r.name)}</b><br><span class="muted">${!r.connected?"עדיין לא מחובר לגרמין":last?`אימון אחרון: ${fmtDate(last.date)}`:"אין אימונים עדיין"}</span></span><span></span>${ico("down")}</button>`; }).join("")}</div>`;
   document.querySelectorAll("#runnerList .prow").forEach(b=>b.addEventListener("click",()=>openRunner(b.dataset.rid)));
   const act=activeRunners().filter(r=>r.connected), weeks=weeksList();
@@ -1475,9 +1501,12 @@ function openPicker(){
   joinStateHtml();
   const r=loggedIn()?meRunner():null;
   $("#pkTitle").textContent=r?"מחובר":"כניסה";
-  $("#pkWho").innerHTML=r?`<p style="margin:6px 0 4px">מחובר בתור <b>${esc(r.name)}</b></p>`:"";
+  const isCoach=r&&r.id===COACH_ID();
+  $("#pkWho").innerHTML=r?`<p style="margin:6px 0 4px">מחובר בתור <b>${esc(r.name)}</b>${isCoach&&coachOn()?`<span class="coachtag">מאמן</span>`:""}</p>`:"";
+  $("#pkCoach").style.display=(!r||(isCoach&&!coachOn()))?"":"none";
+  $("#pkCoachBtn").textContent=r?"הפעל מצב מאמן":"כניסת מאמן";
   $("#pkLogin").style.display=r?"none":"";
-  $("#pkCoach").style.display=r?"none":""; $("#pkJoinHint").style.display=r?"none":"";
+  $("#pkJoinHint").style.display=r?"none":"";
   $("#pickerOut").style.display=r?"":"none";
   $("#pkClose").style.display=r?"":"none"; $("#pickerSkip").style.display=r?"none":"";
   $("#pickerJoin").style.display=r?"none":"";
@@ -1498,7 +1527,7 @@ $("#pkCoachBtn").addEventListener("click",()=>{ $("#pkCoachBox").hidden=false; $
 async function coachLogin(){ const v=$("#pkCoachIn").value.trim(); if(!v) return;
   try{ localStorage.setItem("md-coach",v); }catch(e){}
   const ok=await api("coach"); if(!ok) return;
-  $("#pkCoachIn").value=""; enterAs(COACH_ID()); toast("נכנסת כמאמן"); }
+  $("#pkCoachIn").value=""; $("#pkCoachBox").hidden=true; enterAs(COACH_ID()); toast("מצב מאמן פעיל"); }
 $("#pkCoachGo").addEventListener("click",coachLogin);
 $("#pkCoachIn").addEventListener("keydown",e=>{ if(e.key==="Enter") coachLogin(); });
 $("#pkPw").addEventListener("keydown",e=>{ if(e.key==="Enter") loginWithPassword(); });
@@ -1525,9 +1554,78 @@ function statusLine(r, wk, wkPrev, L){
   if(wk<wkPrev*0.7) return "שבוע קל, זמן טוב להתאוששות";
   return "שבוע במסלול";
 }
+/* ---------- goal time vs Garmin's prediction ---------- */
+const tSec=t=>{ const m=/^(\d):([0-5]\d):([0-5]\d)$/.exec(t||""); return m? (+m[1])*3600+(+m[2])*60+(+m[3]) : null; };
+function goalCardHtml(r){
+  const goal=racesOf(r).filter(x=>(x.km||42.2)>=42).pop(), tgt=tSec(r.target), pr=preds(r), now=pr&&pr.v.marathon;
+  if(!tgt) return `<div class="card goalc" style="margin-bottom:16px"><div class="card-head"><div><h2>היעד שלי${goal?" ל"+esc(goal.name):""}</h2><p class="desc">קבע זמן יעד, ותראה כל שבוע כמה אתה קרוב אליו</p></div><button class="chip" aria-pressed="true" data-goal="1">קבע יעד</button></div></div>`;
+  const pace=v=>fmtPace(v/42.195), diff=now? now-tgt : null;
+  const cls=diff==null?"far":diff<=0?"ok":diff<=tgt*0.04?"near":"far";
+  const gapTxt=diff==null?"–":diff<=0?`מקדים ב-${fmtDur(-diff)}`:`עוד ${fmtDur(diff)}`;
+  /* the prediction week by week, faster = higher, dashed line = the goal */
+  const h=(r.predHist||[]).filter(x=>x[1]>0); let chart="";
+  if(h.length>1){ const W=320,H=96,P=6, vals=h.map(x=>x[1]).concat([tgt]), lo=Math.min(...vals)-120, hi=Math.max(...vals)+120;
+    const x=i=>P+i*(W-2*P)/(h.length-1), y=v=>P+(v-lo)/(hi-lo)*(H-2*P);
+    chart=`<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="הזמן הצפוי לאורך השבועות מול היעד"><line x1="0" x2="${W}" y1="${y(tgt)}" y2="${y(tgt)}" stroke="var(--axis)" stroke-dasharray="4 4" stroke-width="1.5"/>
+      <polyline fill="none" stroke="var(--ink)" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" points="${h.map((p,i)=>x(i)+","+y(p[1])).join(" ")}"/>
+      <circle cx="${x(h.length-1)}" cy="${y(h[h.length-1][1])}" r="4" fill="var(--ink)"/></svg>
+      <div style="display:flex;justify-content:space-between;font-size:11.5px;color:var(--text-secondary);margin-top:4px"><span>${fmtDateShort(parseD(h[0][0]+" 12:00"))}</span><span>קו מקווקו: היעד · למעלה = מהיר יותר</span><span>היום</span></div>`; }
+  return `<div class="card goalc" style="margin-bottom:16px"><div class="card-head"><div><h2>היעד שלי${goal?" ל"+esc(goal.name):""}</h2><p class="desc">${pr&&pr.src==="est"?"הצפי: הערכה לפי הריצות שלך":"הצפי: תחזית גרמין"}</p></div><button class="linkbtn" data-goal="1">שינוי</button></div>
+    <div class="gl"><span class="k">יעד</span><span class="v num">${fmtDur(tgt)}</span><span class="p num">קצב ${pace(tgt)}</span>
+      <span class="k">צפוי היום</span><span class="v num">${now?fmtDur(now):"–"}</span><span class="p num">${now?"קצב "+pace(now):""}</span>
+      <span class="k">פער</span><span class="gap ${cls}" style="grid-column:2/-1">${gapTxt}</span></div>${chart}</div>`;
+}
+function openTarget(r){
+  const s=openSheet(`<h3>זמן היעד שלי במרתון</h3><p class="muted" style="margin:4px 0 12px;font-size:13.5px">שעות:דקות:שניות, למשל 3:30:00</p>
+    <input class="finp" id="tgT" dir="ltr" inputmode="numeric" placeholder="3:30:00" value="${esc(r.target||"")}" style="text-align:center;font-size:22px">
+    <button class="btn-main" id="tgSave" style="margin-top:12px">שמירה</button>${r.target?`<button class="ghost" id="tgDel">הסר יעד</button>`:""}`);
+  const save=async v=>{ const ok=await api("race", r.id, {op:"target",target:v}); if(ok){ saveProfEdit(r.id,"target",v||null); closeSheet(); renderAll(); toast("נשמר"); } };
+  s.querySelector("#tgSave").onclick=()=>{ let v=s.querySelector("#tgT").value.trim().replace(/[.,]/g,":"); if(/^\d:\d\d$/.test(v)) v+=":00";
+    if(!tSec(v)) { toast("כתוב זמן כמו 3:30:00","err"); return; } save(v); };
+  const d=s.querySelector("#tgDel"); if(d) d.onclick=()=>save("");
+}
+/* ---------- your name ---------- */
+function openRename(r){
+  const s=openSheet(`<h3>השם שלי</h3><p class="muted" style="margin:4px 0 12px;font-size:13.5px">כך יופיע השם שלך אצל כולם</p>
+    <input class="finp" id="rnIn" maxlength="24" value="${esc(r.name)}"><button class="btn-main" id="rnSave" style="margin-top:12px">שמירה</button>`);
+  s.querySelector("#rnSave").onclick=async()=>{ const v=s.querySelector("#rnIn").value.replace(/[<>"'`\\]/g,"").trim().slice(0,24); if(!v||v===r.name){ closeSheet(); return; }
+    const ok=await api("race", r.id, {op:"rename",name:v}); if(ok){ saveProfEdit(r.id,"name",v); closeSheet(); renderMeBtn(); renderAll(); toast("השם עודכן"); } };
+}
+/* ---------- training blocks on the timeline ---------- */
+function openBlocks(r){
+  let rows=(r.blocks||[]).map(b=>({...b}));
+  const others=runners.filter(x=>x!==r && (x.blocks||[]).length);
+  const s=openSheet(`<h3>בלוקים של ההכנה</h3><p class="muted" style="margin:4px 0 8px;font-size:13.5px">כל בלוק מופיע כקטע על הציר במסך הבית</p>
+    ${others.length?`<div class="pair" style="margin-bottom:6px"><select class="finp" id="bkFrom"><option value="">העתק בלוקים מ…</option>${others.map(x=>`<option value="${x.id}">${esc(x.name)}</option>`).join("")}</select></div>`:""}
+    <div id="bkRows"></div><button class="chip" id="bkAdd" style="margin:10px 0">${ico("plus")} בלוק</button>
+    ${coachOn()?`<div class="wblock"><b style="font-size:13.5px">להחיל גם על</b><div class="chips" id="bkWho" style="margin-top:6px">${runners.filter(x=>x!==r&&x.connected).map(x=>`<button class="chip" data-r="${x.id}" aria-pressed="false">${esc(x.name)}</button>`).join("")}</div></div>`:""}
+    <button class="btn-main" id="bkSave">שמירה</button>`);
+  const draw=()=>{ s.querySelector("#bkRows").innerHTML=rows.map((b,i)=>`<div class="blkrow"><input class="finp" data-i="${i}" data-k="name" value="${esc(b.name||"")}" placeholder="שם הבלוק"><button class="chip" data-del="${i}" aria-label="מחק">✕</button>
+      <div class="dates"><input class="finp" type="date" data-i="${i}" data-k="from" value="${b.from||""}"><span class="muted">עד</span><input class="finp" type="date" data-i="${i}" data-k="to" value="${b.to||""}"></div></div>`).join("")||'<p class="muted">אין בלוקים עדיין</p>';
+    s.querySelectorAll("#bkRows input").forEach(x=>x.oninput=()=>{ rows[+x.dataset.i][x.dataset.k]=x.value; });
+    s.querySelectorAll("[data-del]").forEach(x=>x.onclick=()=>{ rows.splice(+x.dataset.del,1); draw(); }); };
+  draw();
+  s.querySelector("#bkAdd").onclick=()=>{ const last=rows[rows.length-1]; let f=""; if(last&&last.to){ const d=parseD(last.to+" 12:00"); d.setDate(d.getDate()+1); f=isoDay(d); } rows.push({name:"",from:f,to:""}); draw(); };
+  const fr=s.querySelector("#bkFrom"); if(fr) fr.onchange=()=>{ const o=runners.find(x=>x.id===fr.value); if(o){ rows=o.blocks.map(b=>({...b})); draw(); } };
+  s.querySelectorAll("#bkWho .chip").forEach(b=>b.onclick=()=>b.setAttribute("aria-pressed",b.getAttribute("aria-pressed")!=="true"));
+  s.querySelector("#bkSave").onclick=async e=>{
+    const clean=rows.filter(b=>b.from||b.to||b.name);
+    if(clean.some(b=>!b.from||!b.to||b.from>b.to)){ toast("לכל בלוק צריך תאריך התחלה וסוף","err"); return; }
+    const out=clean.map(b=>({name:(b.name||"בלוק").trim().slice(0,30),from:b.from,to:b.to})).sort((a,b)=>a.from<b.from?-1:1);
+    const who=[r.id].concat([...s.querySelectorAll("#bkWho .chip[aria-pressed=true]")].map(b=>b.dataset.r));
+    e.target.disabled=true; let n=0;
+    for(const id of who){ if(await api("race", id, {op:"blocks",blocks:out})){ saveProfEdit(id,"blocks",out.length?out:null); n++; } }
+    e.target.disabled=false; if(n){ closeSheet(); renderAll(); toast(who.length>1?`נשמר ל-${n} מתאמנים`:"הבלוקים נשמרו"); } };
+}
+/* ---------- coach: who lost the Garmin connection ---------- */
+function coachAlertsHtml(){
+  if(!coachOn()) return ""; const lost=runners.filter(x=>x.error);
+  return lost.map(x=>`<div class="jstate" style="margin:0 0 12px"><b>${esc(x.name)} התנתק מגרמין.</b> בקש ממנו לפתוח את האתר וללחוץ "הרשמה או חיבור מחדש לגרמין", ואז לאשר אותו כאן עם "זה בעצם: ${esc(x.name)}".</div>`).join("");
+}
 function heroHtml(r,rc,status){
   const rs=racesOf(r), goal=rs.length?rs[rs.length-1]:null, now=new Date();
-  const t0=goal&&goal.prep? parseD(goal.prep+" 00:00") : dataStart;
+  const blocks=(r.blocks||[]).map(b=>({...b,f:parseD(b.from+" 00:00"),t:parseD(b.to+" 23:59")}));
+  const t0=goal&&goal.prep? parseD(goal.prep+" 00:00") : blocks.length? blocks[0].f : dataStart;
   const big=rc?`<div class="big"><span class="n num">${Math.max(0,rc.days)}</span><span class="l">ימים ל${esc(rc.name)}<small>${DAYS_FULL[rc.date.getDay()]} ${fmtDateShort(rc.date)}.${rc.date.getFullYear()}</small></span></div>`
     : `<div class="big"><span class="l">עוד לא הוספת מרוץ</span></div>`;
   let track="";
@@ -1543,8 +1641,15 @@ function heroHtml(r,rc,status){
       <span class="lab st" style="inset-inline-start:0">התחלה ${fmtDateShort(t0)}</span>
       <span class="lab end" style="inset-inline-end:0">${esc(goal.name)} ${fmtDateShort(goal.d)}</span>
     </div>`;
+    const bs=blocks.filter(b=>b.t>t0 && b.f<goal.d);
+    if(bs.length){ const cur=bs.find(b=>now>=b.f && now<=b.t);
+      track+=`<div class="bands">${bs.map(b=>{ const a=pos(b.f), w=pos(b.t)-a; return `<span class="bd${b===cur?" cur":now>b.t?" past":""}" title="${esc(b.name)}" style="inset-inline-start:${a}%;width:${w}%">${w>11?esc(b.name):""}</span>`; }).join("")}</div>`;
+      const wk=cur? Math.floor((now-cur.f)/(7*864e5))+1 : 0, nw=cur? Math.round((cur.t-cur.f)/(7*864e5)) : 0;
+      track+=`<div class="bandnow"><span>${cur?`עכשיו: <b>${esc(cur.name)}</b> · שבוע <span class="num">${wk}</span> מתוך <span class="num">${nw}</span>`:now<bs[0].f?`הבלוק הראשון מתחיל ב-${fmtDateShort(bs[0].f)}`:"בין בלוקים"}</span>${r.id===me?`<button class="linkbtn" id="blkEdit">עריכת בלוקים</button>`:""}</div>`; }
+    else if(r.id===me) track+=`<div class="bandnow"><span class="muted">אפשר לחלק את ההכנה לבלוקים על הציר</span><button class="linkbtn" id="blkEdit">הוספת בלוקים</button></div>`;
   }
-  return `<div class="hero"><div class="who"><h2>${esc(r.name)}</h2><p>${status}</p></div>${big}${track}</div>`;
+  const nm=r.id===me? `<button class="rn" id="renameBtn" aria-label="שינוי השם">${esc(r.name)}<span class="ed">✎</span></button>` : esc(r.name);
+  return `<div class="hero"><div class="who"><h2>${nm}${r.id===COACH_ID()&&r.id===me&&coachOn()?`<span class="coachtag">מאמן</span>`:""}</h2><p>${status}</p></div>${big}${track}</div>`;
 }
 let homeMap=null;
 function renderHome(){
@@ -1575,7 +1680,9 @@ function renderHome(){
   box.innerHTML=`
   ${showPR.length?`<div class="celebrate"><div>שיא אישי חדש: ${showPR.map(([k,v])=>`${PRN[k]} ב-<b class="num">${k==="longest"?km(v.value).toFixed(1)+" ק\"מ":fmtDur(v.value)}</b>`).join(", ")}</div><button class="x" id="prX" aria-label="סגור">✕</button></div>`:""}
   ${passwordBanner(r)}
+  ${coachAlertsHtml()}
   ${heroHtml(r,rc,statusLine(r,wk,wkPrev,L))}
+  ${goalCardHtml(r)}
   <div class="kpis" id="kpis">
     <div class="kpi"><div class="kl">ק"מ ריצה ב-7 ימים</div><div class="kv num">${wk.toFixed(1)}</div><div class="ks">${trendHtml(wk-wkPrev," ק\"מ")}</div></div>
     <div class="kpi clickable" id="loadKpi"><span class="info">?</span><div class="kl">עומס</div><div class="kv" style="font-size:26px;display:flex;align-items:center">${L?`${L.icon}${L.short}`:"–"}</div><div class="ks">${L?`יחס <span class="num">${L.ratio.toFixed(2)}</span>`:"אין מספיק נתונים"}</div></div>
@@ -1611,12 +1718,14 @@ function renderHome(){
     <div class="card span2" data-key="h-cal"><div class="card-head"><div><h2>לוח השנה שלי</h2><p class="desc">לחיצה על יום מציגה מה יש בו, ומשם אפשר לערוך, למחוק או להוסיף. מקווקו: מתוכנן</p></div><div class="chips"><button class="chip" aria-pressed="true" id="hAddW">${ico("plus")} אימון</button><button class="chip" aria-pressed="false" id="hRaces">${ico("flag")} מרוצים</button><button class="chip" aria-pressed="false" id="hPlan">${ico("list")} הדבק תוכנית</button></div></div><div id="calMe"></div></div>
     <div class="card" data-key="h-weekly"><div class="card-head"><div><h2>ק"מ בשבוע</h2><p class="desc">16 השבועות האחרונים</p></div></div><div class="chart" id="chHomeWeekly"></div></div>
     <div class="card" data-key="h-pace"><div class="card-head"><div><h2>הקצב שלי</h2><p class="desc">למעלה = מהיר יותר</p></div></div><div class="chart" id="chHomePace"></div></div>
-    <div class="card span2" data-key="h-recent"><div class="card-head"><div><h2>אימונים אחרונים</h2></div></div><div class="recent" style="margin:0">${allActs.filter(x=>x.runner===r).slice(0,6).map(x=>`<button class="ract" data-act="${x.id}"><span class="ic">${catIcon(x.cat)}</span><span><b>${x.cat==="run"?esc(x.kind):catName(x.cat)}</b> <span class="muted">${fmtDate(x.date)}</span></span><span class="muted">${x.cat==="run"?`<span class="num">${fmtKm(x.distance)}</span> ק"מ · <span class="num">${fmtPace(x.pace)}</span>`:`<span class="num">${fmtDur(x.duration)}</span>`}</span></button>`).join("")}</div></div>
   </div>`;
   box.querySelectorAll("[data-act]").forEach(b=>b.addEventListener("click",()=>openRun(+b.dataset.act)));
   box.querySelectorAll(".wk[data-plan]").forEach(b=>b.addEventListener("click",()=>openPlan(b.dataset.plan)));
   const px=$("#prX"); if(px) px.addEventListener("click",()=>{ try{ localStorage.setItem("md-pr-seen",JSON.stringify(dismissed.concat(showPR.map(([k,v])=>k+v.date)))); }catch(e){} renderHome(); });
   $("#loadKpi").addEventListener("click",()=>openLoadPop($("#loadKpi")));
+  const rnb=$("#renameBtn"); if(rnb) rnb.addEventListener("click",()=>openRename(r));
+  const bke=$("#blkEdit"); if(bke) bke.addEventListener("click",()=>openBlocks(r));
+  box.querySelectorAll("[data-goal]").forEach(b=>b.addEventListener("click",()=>openTarget(r)));
   const spb=$("#setPwBtn"); if(spb) spb.addEventListener("click",()=>openSetPassword(meRunner()));
   $("#rankKpi").addEventListener("click",()=>{ goTab("overview"); setTimeout(()=>$("#leadCard").scrollIntoView({behavior:"smooth",block:"start"}),60); });
   renderCalendar($("#calMe"),[r],"me");
@@ -2164,8 +2273,9 @@ function openJoin(){
 /* coach: approve sign-ups (on the "everyone" tab) */
 function pendingCard(){
   const box=$("#pendingBox"); if(!box) return; const list=(D.pending||[]);
-  if(!coachOn()||!list.length){ box.innerHTML=""; return; }
-  box.innerHTML=`<div class="card" style="margin-bottom:16px"><div class="card-head"><div><h2>ממתינים לאישור</h2><p class="desc">נרשמו מהטלפון וכבר מחוברים לגרמין. מי שכבר ברשימה: בחר את השם שלו, והחיבור החדש יישמר אצלו</p></div></div>
+  if(!coachOn()){ box.innerHTML=""; return; }
+  if(!list.length){ box.innerHTML=coachAlertsHtml()+`<div class="card" style="margin-bottom:16px;padding-block:14px"><div style="display:flex;justify-content:space-between;align-items:center;gap:10px"><h2 style="margin:0;font-size:15px">בקשות הצטרפות</h2><span class="muted">אין בקשות חדשות</span></div></div>`; return; }
+  box.innerHTML=coachAlertsHtml()+`<div class="card" style="margin-bottom:16px"><div class="card-head"><div><h2>בקשות הצטרפות</h2><p class="desc">נרשמו מהטלפון וכבר מחוברים לגרמין. מי שכבר ברשימה: בחר את השם שלו, והחיבור החדש יישמר אצלו</p></div></div>
     <div class="plist">${list.map(x=>{ const spare=runners.filter(y=>!/^u[a-z0-9]{5,12}$/.test(y.id)||!y.connected), guess=spare.find(y=>x.name.startsWith(y.name)||y.name.startsWith(x.name));
       return `<div class="prow" style="cursor:default;grid-template-columns:1fr auto auto"><span><b>${esc(x.name)}</b>${spare.length?`<br><label class="muted" style="font-size:12.5px">זה בעצם: <select class="finp" data-merge="${x.id}" style="display:inline-block;width:auto;padding:4px 8px;font-size:12.5px"><option value="">מתאמן חדש</option>${spare.map(y=>`<option value="${y.id}"${guess===y?" selected":""}>${esc(y.name)} (כבר ברשימה)</option>`).join("")}</select></label>`:""}</span><button class="chip" aria-pressed="true" data-ap="${x.id}" data-ok="1">אשר</button><button class="chip" aria-pressed="false" data-ap="${x.id}" data-ok="0">דחה</button></div>`; }).join("")}</div></div>`;
   box.querySelectorAll("[data-ap]").forEach(b=>b.addEventListener("click",async()=>{ const ok=b.dataset.ok==="1"; if(!ok && !confirmAgain(b,"בטוח?")) return;

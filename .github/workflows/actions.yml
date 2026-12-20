@@ -119,7 +119,8 @@ jobs:
           python3 edit_races.py
           git config user.name "dashboard-bot"
           git config user.email "dashboard-bot@users.noreply.github.com"
-          git add races.json
+          git add races.json runners.json
+          if [ -f profile.json ]; then git add profile.json; fi
           git commit -m "Races updated (${RUNNER})" || true
           git pull --rebase && git push
 
