@@ -493,6 +493,7 @@ nav.tabs button .ti{display:inline-flex}
 .gp .gd{position:absolute;width:7px;height:7px;border-radius:50%;background:var(--ink);transform:translate(-50%,-50%)}
 .gx{grid-column:2;position:relative} .gx span{position:absolute;top:3px;transform:translateX(-50%);font-size:10.5px;color:var(--text-secondary);white-space:nowrap}
 .gx span:first-child{transform:none} .gx span:last-child{transform:translateX(-100%)}
+.card.goalc.collapsed > .gstrip{display:grid;margin:10px 0 0;border-bottom:0}
 .gcap{display:flex;justify-content:space-between;gap:10px;margin-top:6px;font-size:11.5px;color:var(--text-secondary)}
 .gkey{display:inline-flex;align-items:center;gap:5px;white-space:nowrap} .gkey i{width:16px;border-top:1.5px dashed var(--good,#1a7f4b)}
 .wheels{display:flex;align-items:center;justify-content:center;gap:6px}
@@ -1603,7 +1604,7 @@ function goalCardHtml(r){
         <b class="gd" style="left:100%;top:${Y(h[h.length-1][1])}%"></b></div>
       <div class="gx">${h.map((p,i)=>(i%every===0&&h.length-1-i>=every)||i===h.length-1?`<span style="left:${X(i)}%">${i===h.length-1?"השבוע":fmtDateShort(parseD(p[0]+" 12:00"))}</span>`:"").join("")}</div>
     </div><div class="gcap"><span>ציר אנכי: זמן מרתון צפוי · ציר אופקי: שבועות</span><span class="gkey"><i></i>יעד</span></div>`; }
-  return `<div class="card goalc" style="margin-bottom:16px"><div class="card-head"><div><h2>היעד שלי${goal?" ל"+esc(goal.name):""}</h2><p class="desc">${pr&&pr.src==="est"?"צפי לפי הריצות שלך":"צפי לפי גרמין"}</p></div><button class="linkbtn" data-goal="1">שינוי יעד</button></div>
+  return `<div class="card goalc" data-key="h-goal" style="margin-bottom:16px"><div class="card-head"><div><h2>היעד שלי${goal?" ל"+esc(goal.name):""}</h2><p class="desc">${pr&&pr.src==="est"?"צפי לפי הריצות שלך":"צפי לפי גרמין"}</p></div><button class="linkbtn" data-goal="1" style="margin-inline-end:34px">שינוי יעד</button></div>
     <div class="gstrip"><div><span class="k">יעד</span><b class="num">${fmtDur(tgt)}</b><span class="p num">${pace(tgt)} לק"מ</span></div>
       <div><span class="k">צפוי היום</span><b class="num">${now?fmtDur(now):"–"}</b><span class="p num">${now?pace(now)+" לק\"מ":""}</span></div>
       <div><span class="k">פער</span><b class="num gap ${cls}">${gapTxt}</b><span class="p">${diff==null?"":diff<=0?"עומד ביעד":"דקות להוריד"}</span></div></div>${chart}</div>`;
